@@ -1,0 +1,12 @@
+{
+  "name": "Bone (กระดูก)",
+  "description": "Ranked ticket. Burned when you enter a ranked match.",
+  "image": "https://soi-sunset.pages.dev/20.png",
+  "external_url": "https://soi-sunset.pages.dev",
+  "attributes": [
+    {
+      "trait_type": "type",
+      "value": "ticket"
+    }
+  ]
+}

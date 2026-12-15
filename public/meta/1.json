@@ -1,0 +1,24 @@
+{
+  "name": "Wind (เจ้าลม)",
+  "description": "Breed. SPD 8 / END 4 / PWR 3. Dash cooldown -20%.",
+  "image": "https://soi-sunset.pages.dev/1.png",
+  "external_url": "https://soi-sunset.pages.dev",
+  "attributes": [
+    {
+      "trait_type": "type",
+      "value": "breed"
+    },
+    {
+      "trait_type": "SPD",
+      "value": 8
+    },
+    {
+      "trait_type": "END",
+      "value": 4
+    },
+    {
+      "trait_type": "PWR",
+      "value": 3
+    }
+  ]
+}

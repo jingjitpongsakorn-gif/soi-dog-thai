@@ -1,0 +1,20 @@
+{
+  "name": "Fire Collar (ปลอกคอไฟ)",
+  "description": "Item. Unlocks Fire Breath, PWR +1. Power 3.",
+  "image": "https://soi-sunset.pages.dev/11.png",
+  "external_url": "https://soi-sunset.pages.dev",
+  "attributes": [
+    {
+      "trait_type": "type",
+      "value": "item"
+    },
+    {
+      "trait_type": "power",
+      "value": 3
+    },
+    {
+      "trait_type": "skill",
+      "value": "Fire Breath"
+    }
+  ]
+}

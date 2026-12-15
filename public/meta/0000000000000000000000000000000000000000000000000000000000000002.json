@@ -1,0 +1,24 @@
+{
+  "name": "Bangkaew Shield (บางแก้วโล่)",
+  "description": "Breed. SPD 3 / END 8 / PWR 4. Heats 20% slower.",
+  "image": "https://soi-sunset.pages.dev/2.png",
+  "external_url": "https://soi-sunset.pages.dev",
+  "attributes": [
+    {
+      "trait_type": "type",
+      "value": "breed"
+    },
+    {
+      "trait_type": "SPD",
+      "value": 3
+    },
+    {
+      "trait_type": "END",
+      "value": 8
+    },
+    {
+      "trait_type": "PWR",
+      "value": 4
+    }
+  ]
+}

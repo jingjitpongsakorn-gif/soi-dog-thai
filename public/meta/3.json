@@ -1,0 +1,28 @@
+{
+  "name": "Fire Dog (หมาไฟ)",
+  "description": "Rare breed (dig only). SPD 4 / END 3 / PWR 8. Fire Breath +25%.",
+  "image": "https://soi-sunset.pages.dev/3.png",
+  "external_url": "https://soi-sunset.pages.dev",
+  "attributes": [
+    {
+      "trait_type": "type",
+      "value": "breed"
+    },
+    {
+      "trait_type": "SPD",
+      "value": 4
+    },
+    {
+      "trait_type": "END",
+      "value": 3
+    },
+    {
+      "trait_type": "PWR",
+      "value": 8
+    },
+    {
+      "trait_type": "rarity",
+      "value": "rare"
+    }
+  ]
+}
