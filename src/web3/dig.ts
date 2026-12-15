@@ -47,7 +47,14 @@ async function ethersSigner() {
   const { BrowserProvider, JsonRpcSigner } = await import('ethers');
   const client = await getConnectorClient(wagmiConfig, { chainId: ACTIVE_CHAIN.id });
   const provider = new BrowserProvider(client.transport, { chainId: ACTIVE_CHAIN.id, name: ACTIVE_CHAIN.name });
-  return new JsonRpcSigner(provider, client.account.address);
+  // KUB Mainnet has no EIP-1559: the SDK's seal/reveal fallback txs must go out as legacy (type 0).
+  class LegacySigner extends JsonRpcSigner {
+    override async sendTransaction(tx: import('ethers').TransactionRequest) {
+      const gasPrice = (await (await ethersReadProvider()).getFeeData()).gasPrice ?? undefined;
+      return super.sendTransaction({ ...tx, type: 0, gasPrice, maxFeePerGas: undefined, maxPriorityFeePerGas: undefined });
+    }
+  }
+  return new LegacySigner(provider, client.account.address);
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
