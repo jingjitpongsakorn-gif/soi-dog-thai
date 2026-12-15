@@ -1,5 +1,6 @@
 // Hardhat 2 config (CommonJS because package.json is "type": "module").
 // KUB Mainnet rejects PUSH0 / MCOPY / TSTORE / BASEFEE, so compile with evmVersion "istanbul".
+require("dotenv").config(); // DEPLOYER_KEY / SIGNER_ADDRESS from .env (gitignored)
 require("@nomicfoundation/hardhat-toolbox");
 
 const accounts = process.env.DEPLOYER_KEY ? [process.env.DEPLOYER_KEY] : []; // env only, never commit
