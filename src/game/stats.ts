@@ -156,7 +156,7 @@ export function isRankedLegal(l: Pick<Loadout, 'power'>): boolean {
  */
 export function equippedSkills(l: Pick<Loadout, 'skills'>): [SkillId | null, SkillId | null] {
   const unlocked = l.skills.filter((s) => s !== 'dash' && s !== 'bark');
-  const slots: SkillId[] = [...unlocked, 'bark'].slice(0, 2);
+  const slots: SkillId[] = [...unlocked, 'bark' as SkillId].slice(0, 2);
   return [slots[0] ?? null, slots[1] ?? null];
 }
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GameHud } from './components/GameHud';
 import { ScoreboardModal } from './components/ScoreboardModal';
 import { StatusModal } from './components/StatusModal';
@@ -14,7 +14,24 @@ import {
   type ScoreboardMap,
 } from './game/scoreboard';
 import { SoiEngine } from './game/SoiEngine';
-import type { DifficultyLevel, GamePhase, HudSnapshot } from './game/types';
+import { computeLoadout, isRankedLegal, MAX_ITEM_SLOTS } from './game/stats';
+import type { DifficultyLevel, GameOptions, GameOverPayload, GamePhase, HudSnapshot } from './game/types';
+import { useInventory } from './web3/useInventory';
+
+export type UiMode = 'solo' | 'battle' | 'ranked';
+
+export interface AppProps {
+  /** Called once when a run ends (web3 track: claim SOI reward / submit ranked score). */
+  onGameOver?: (payload: GameOverPayload) => void;
+  /** Optional gate before a ranked run starts (web3 track: burn a bone via enterRanked). Return false to cancel. */
+  beforeRankedStart?: (opts: GameOptions) => Promise<boolean> | boolean;
+}
+
+/** Dev / demo flag: ?unlockall=1 lets unranked modes try every breed and item without a wallet. */
+function unlockAllFlag(): boolean {
+  if (typeof window === 'undefined') return false;
+  return new URLSearchParams(window.location.search).get('unlockall') === '1';
+}
 
 function shouldAutostart(): boolean {
   if (typeof window === 'undefined') return false;
@@ -29,7 +46,7 @@ function getInitialDifficulty(): DifficultyLevel {
   return 'medium';
 }
 
-export default function App() {
+export default function App({ onGameOver, beforeRankedStart }: AppProps = {}) {
   const initialPhase: GamePhase = shouldAutostart() ? 'playing' : 'title';
   const initialDifficulty: DifficultyLevel = getInitialDifficulty();
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -48,6 +65,55 @@ export default function App() {
   );
   const [muted, setMuted] = useState(false);
 
+  // --- Mode + loadout (G4) ---
+  const inventory = useInventory();
+  const unlockAll = useMemo(() => unlockAllFlag(), []);
+  const [uiMode, setUiMode] = useState<UiMode>('solo');
+  const [breed, setBreed] = useState<number>(0);
+  const [itemSlots, setItemSlots] = useState<(number | null)[]>(() => Array(MAX_ITEM_SLOTS).fill(null));
+  const [startBusy, setStartBusy] = useState(false);
+
+  const ranked = uiMode === 'ranked';
+  const ownedBreeds = useMemo(() => {
+    const set = new Set<number>([0, ...inventory.breeds]);
+    if (unlockAll && !ranked) [1, 2, 3].forEach((b) => set.add(b));
+    return [...set].sort((a, b) => a - b);
+  }, [inventory.breeds, unlockAll, ranked]);
+  const ownedItems = useMemo(() => {
+    const set = new Set<number>(inventory.items);
+    if (unlockAll && !ranked) [10, 11, 12, 13, 14].forEach((i) => set.add(i));
+    return [...set].sort((a, b) => a - b);
+  }, [inventory.items, unlockAll, ranked]);
+
+  const effectiveBreed = ownedBreeds.includes(breed) ? breed : 0;
+  const effectiveItems = useMemo(
+    () => itemSlots.filter((i): i is number => i !== null && ownedItems.includes(i)),
+    [itemSlots, ownedItems],
+  );
+  const loadout = useMemo(() => computeLoadout(effectiveBreed, effectiveItems), [effectiveBreed, effectiveItems]);
+  const gameOptions = useMemo<GameOptions>(
+    () => ({ mode: uiMode === 'solo' ? 'solo' : 'battle', ranked, loadout }),
+    [uiMode, ranked, loadout],
+  );
+  const rankedBlock: string | null = !ranked
+    ? null
+    : !inventory.connected
+      ? 'เชื่อมกระเป๋าก่อนลงแรงก์ · Connect a wallet to play Ranked'
+      : !isRankedLegal(loadout)
+        ? `พลังเกิน 8 (${loadout.power}/8) · Loadout power over 8`
+        : null;
+
+  const onGameOverRef = useRef(onGameOver);
+  useEffect(() => {
+    onGameOverRef.current = onGameOver;
+  }, [onGameOver]);
+
+  const gameOptionsRef = useRef(gameOptions);
+  useEffect(() => {
+    gameOptionsRef.current = gameOptions;
+    engineRef.current?.setGameOptions(gameOptions);
+  }, [gameOptions]);
+
   useEffect(() => {
     playerNameRef.current = playerName;
   }, [playerName]);
@@ -64,7 +130,7 @@ export default function App() {
       startDiff,
       (snapshot) => {
         // Record score automatically to the played mode's scoreboard when transitioning into gameover
-        if (prevPhaseRef.current === 'playing' && snapshot.phase === 'gameover') {
+        if (prevPhaseRef.current === 'playing' && snapshot.phase === 'gameover' && snapshot.mode === 'solo') {
           const result = recordScoreToStorage({
             playerName: sanitizePlayerName(playerNameRef.current),
             difficulty: snapshot.difficulty,
@@ -84,8 +150,13 @@ export default function App() {
       (isMuted) => {
         setMuted(isMuted);
       },
+      (payload) => {
+        console.info('[soi] game over', payload);
+        onGameOverRef.current?.(payload);
+      },
     );
     engineRef.current = engine;
+    engine.setGameOptions(gameOptionsRef.current);
 
     return () => {
       engine.dispose();
@@ -105,7 +176,7 @@ export default function App() {
     engineRef.current?.setDifficulty(level);
   }, []);
 
-  const handleStart = useCallback(() => {
+  const launch = useCallback(() => {
     const safe = savePlayerName(playerNameRef.current);
     setPlayerName(safe);
     playerNameRef.current = safe;
@@ -113,6 +184,38 @@ export default function App() {
     setLastEntryId(null);
     setLastRank(null);
     engineRef.current?.startGame();
+  }, []);
+
+  const handleStart = useCallback(async () => {
+    const engine = engineRef.current;
+    if (!engine || startBusy) return;
+    const opts = engine.getGameOptions();
+    if (opts.ranked) {
+      if (rankedBlock) return;
+      if (beforeRankedStart) {
+        setStartBusy(true);
+        try {
+          const ok = await beforeRankedStart(opts);
+          if (!ok) return;
+        } catch (err) {
+          console.error('ranked entry failed', err);
+          return;
+        } finally {
+          setStartBusy(false);
+        }
+      }
+    }
+    launch();
+  }, [beforeRankedStart, launch, rankedBlock, startBusy]);
+
+  const handleSetItem = useCallback((slot: number, id: number | null) => {
+    setItemSlots((prev) => {
+      const next = [...prev];
+      // one copy of each item
+      if (id !== null) for (let i = 0; i < next.length; i++) if (next[i] === id) next[i] = null;
+      next[slot] = id;
+      return next;
+    });
   }, []);
 
   const handleResume = useCallback(() => engineRef.current?.resumeGame(), []);
@@ -129,7 +232,8 @@ export default function App() {
   const handleSelectQuest = useCallback((idx: number) => engineRef.current?.selectActiveQuest(idx), []);
   const handleVirtualMove = useCallback((x: number, z: number) => engineRef.current?.setVirtualMove(x, z), []);
   const handleJump = useCallback(() => engineRef.current?.triggerJump(), []);
-  const handleBark = useCallback(() => engineRef.current?.triggerBark(), []);
+  const handleBark = useCallback(() => engineRef.current?.triggerSkill1(), []);
+  const handleSkill2 = useCallback(() => engineRef.current?.triggerSkill2(), []);
   const handleDash = useCallback(() => engineRef.current?.triggerDash(), []);
   const handleSprintChange = useCallback((active: boolean) => engineRef.current?.setVirtualSprint(active), []);
   const handleInteractChange = useCallback((active: boolean) => engineRef.current?.setVirtualInteract(active), []);
@@ -151,6 +255,18 @@ export default function App() {
           onSelectDifficulty={handleSelectDifficulty}
           onOpenScoreboard={() => setScoreboardOpen(true)}
           onStart={handleStart}
+          mode={uiMode}
+          onSelectMode={setUiMode}
+          breed={effectiveBreed}
+          itemSlots={itemSlots.map((i) => (i !== null && ownedItems.includes(i) ? i : null))}
+          ownedBreeds={ownedBreeds}
+          ownedItems={ownedItems}
+          onSelectBreed={setBreed}
+          onSetItem={handleSetItem}
+          loadout={loadout}
+          connected={inventory.connected}
+          startBlockedReason={rankedBlock}
+          startBusy={startBusy}
         />
       )}
 
@@ -166,6 +282,7 @@ export default function App() {
           onVirtualMove={handleVirtualMove}
           onJump={handleJump}
           onBark={handleBark}
+          onSkill2={handleSkill2}
           onDash={handleDash}
           onSprintChange={handleSprintChange}
           onInteractChange={handleInteractChange}

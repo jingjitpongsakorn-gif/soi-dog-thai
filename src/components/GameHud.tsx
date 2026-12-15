@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { HudSnapshot } from '../game/types';
+import type { HudSkillSlot, HudSnapshot } from '../game/types';
 
 interface GameHudProps {
   hud: HudSnapshot;
@@ -11,7 +11,9 @@ interface GameHudProps {
   onSelectQuest: (index: number) => void;
   onVirtualMove: (x: number, z: number) => void;
   onJump: () => void;
+  /** Skill slot 1 (Q). Named onBark for backwards compatibility. */
   onBark: () => void;
+  onSkill2: () => void;
   onDash: () => void;
   onSprintChange: (active: boolean) => void;
   onInteractChange: (active: boolean) => void;
@@ -23,6 +25,67 @@ function formatClock(totalSeconds: number): string {
   const secs = s % 60;
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
+
+const StatBar: React.FC<{ label: string; value: number; max: number; color: string; testId: string; warn?: boolean }> = ({
+  label,
+  value,
+  max,
+  color,
+  testId,
+  warn,
+}) => (
+  <div className="mt-1">
+    <div className="flex items-center justify-between text-[10px] font-semibold tracking-wider text-[#fed7aa]">
+      <span className={warn ? 'text-[#f87171]' : ''}>{label}</span>
+      <span className="font-mono-num" data-testid={testId}>
+        {Math.round(value)}
+        {max !== 100 ? `/${max}` : ''}
+      </span>
+    </div>
+    <div className="mt-0.5 h-1.5 sm:h-2 w-full rounded-sm bg-[#3a1f16] overflow-hidden border border-[#fb923c]/25">
+      <div
+        className="h-full transition-transform duration-75 origin-left"
+        style={{ backgroundColor: color, transform: `scaleX(${Math.max(0, Math.min(1, value / max))})` }}
+      />
+    </div>
+  </div>
+);
+
+/** Desktop skill card with cooldown curtain. */
+const SkillCard: React.FC<{ slot: HudSkillSlot; onUse: () => void }> = ({ slot, onUse }) => (
+  <button
+    type="button"
+    tabIndex={-1}
+    data-testid={`skill-slot-${slot.key}`}
+    onClick={(e) => {
+      e.currentTarget.blur();
+      onUse();
+    }}
+    className={`relative overflow-hidden w-36 px-3 py-2 rounded-lg border text-left cursor-pointer shadow-[0_4px_16px_rgba(0,0,0,0.48)] ${
+      slot.ready ? 'text-[#fff7ed]' : 'text-[#fed7aa]/70'
+    }`}
+    style={{ backgroundColor: 'rgba(26, 13, 9, 0.88)', borderColor: slot.ready ? slot.color : 'rgba(251,146,60,0.3)' }}
+  >
+    {slot.cooldown > 0 && (
+      <div
+        className="absolute inset-0 bg-[#120704]/78 origin-bottom pointer-events-none"
+        style={{ transform: `scaleY(${Math.min(1, slot.cooldownRatio)})` }}
+      />
+    )}
+    <div className="relative z-10 flex items-center justify-between gap-2">
+      <div>
+        <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: slot.color }}>
+          {slot.key}
+          {slot.key === 'Q' ? ' · Click' : ''}
+        </div>
+        <div className="font-display font-bold text-xs leading-tight">{slot.name}</div>
+      </div>
+      <span className={`font-mono-num text-xs font-extrabold ${slot.cooldown > 0 ? 'text-[#fb923c]' : slot.ready ? 'text-[#86efac]' : 'text-[#fca5a5]'}`}>
+        {slot.cooldown > 0 ? `${slot.cooldown.toFixed(1)}s` : slot.ready ? 'RDY' : 'TIRED'}
+      </span>
+    </div>
+  </button>
+);
 
 const PawHeartIcon: React.FC<{ filled: boolean }> = ({ filled }) => (
   <svg viewBox="0 0 24 24" className="w-6 h-6 shrink-0" aria-hidden="true">
@@ -56,6 +119,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   onVirtualMove,
   onJump,
   onBark,
+  onSkill2,
   onDash,
   onSprintChange,
   onInteractChange,
@@ -64,6 +128,10 @@ export const GameHud: React.FC<GameHudProps> = ({
 
   const lowTime = hud.timeRemaining <= 25;
   const activeQuest = hud.activeQuest;
+  const battle = hud.battle;
+  const slot1 = hud.skillSlots[0] ?? null;
+  const slot2 = hud.skillSlots[1] ?? null;
+  const skillHandlers = [onBark, onSkill2];
 
   return (
     <div className="fixed inset-0 z-10 pointer-events-none select-none">
@@ -100,18 +168,18 @@ export const GameHud: React.FC<GameHudProps> = ({
               </span>
             </div>
 
-            {/* Stamina / Zoomies bar */}
-            <div className="mt-1.5 sm:mt-2">
-              <div className="flex items-center justify-between text-[10px] font-semibold tracking-wider text-[#fed7aa]">
-                <span>ZOOMIES</span>
-                <span className="font-mono-num">{Math.round(hud.staminaRatio * 100)}%</span>
-              </div>
-              <div className="mt-0.5 h-1.5 sm:h-2 w-full rounded-sm bg-[#3a1f16] overflow-hidden border border-[#fb923c]/25">
-                <div
-                  className="h-full bg-[#fb923c] transition-transform duration-75 origin-left"
-                  style={{ transform: `scaleX(${Math.max(0, Math.min(1, hud.staminaRatio))})` }}
-                />
-              </div>
+            {/* HP / Heat / Fatigue */}
+            <div className="mt-1">
+              <StatBar label="HP" value={hud.hp} max={hud.maxHp} color="#f43f5e" testId="hud-hp" warn={hud.hp < hud.maxHp * 0.3} />
+              <StatBar
+                label={hud.stunned ? 'HEAT · ลมแดด!' : hud.inShade ? 'HEAT · ร่ม ❄' : 'HEAT · ร้อน'}
+                value={hud.heat}
+                max={100}
+                color={hud.heat > 70 ? '#ef4444' : '#f97316'}
+                testId="hud-heat"
+                warn={hud.heat > 70}
+              />
+              <StatBar label="FATIGUE · เหนื่อย" value={hud.fatigue} max={100} color="#a78bfa" testId="hud-fatigue" warn={hud.fatigue > 80} />
             </div>
 
             {/* Score, Combo & Quiet Inline Difficulty Label */}
@@ -128,7 +196,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                   className="font-mono-num text-[11px] font-bold text-[#fdba74]/90 leading-none"
                   data-testid="hud-level"
                 >
-                  LV {hud.level}
+                  {battle ? `KO ${battle.kills}` : `LV ${hud.level}`}
                 </span>
               </div>
               <div className="flex flex-col items-end">
@@ -215,6 +283,34 @@ export const GameHud: React.FC<GameHudProps> = ({
 
         {/* Row 2 on mobile / Top-Center on desktop: Sunset Countdown + Active Side Quest Tracker & Compass */}
         <div className="flex flex-col items-center gap-1.5 w-full md:w-auto md:max-w-[440px] md:order-2">
+          {battle && (
+            <div
+              className="w-full flex items-center justify-between gap-3 rounded-lg px-3 py-1.5 sm:px-3.5 sm:py-2 border border-[#fb923c]/45 shadow-[0_4px_16px_rgba(0,0,0,0.45)]"
+              style={{ backgroundColor: 'rgba(26, 13, 9, 0.86)' }}
+              data-testid="battle-panel"
+            >
+              <div className="text-center">
+                <span className="block text-[9px] sm:text-[10px] font-semibold tracking-wider text-[#fdba74]">เหลือ · ALIVE</span>
+                <span className="font-mono-num text-lg sm:text-2xl font-bold text-[#fef08a] leading-none">
+                  {battle.alive}/{battle.total}
+                </span>
+              </div>
+              <div className="text-center">
+                <span className="block text-[9px] sm:text-[10px] font-semibold tracking-wider text-[#fdba74]">KILLS</span>
+                <span className="font-mono-num text-lg sm:text-2xl font-bold text-[#fff7ed] leading-none">{battle.kills}</span>
+              </div>
+              <div className="text-center">
+                <span className="block text-[9px] sm:text-[10px] font-semibold tracking-wider text-[#fdba74]">วงแดดหดใน · RING</span>
+                <span className="font-mono-num text-lg sm:text-2xl font-bold text-[#fdba74] leading-none">
+                  {battle.ringRadius > 0.1 && battle.nextShrinkIn > 0 ? `${Math.ceil(battle.nextShrinkIn)}s` : 'MAX'}
+                </span>
+              </div>
+              {battle.ranked && (
+                <span className="px-1.5 py-0.5 rounded bg-[#fde047] text-[#1c0f0a] text-[10px] font-extrabold">RANKED</span>
+              )}
+            </div>
+          )}
+          {!battle && (
           <div
             className="w-full flex items-center gap-2.5 sm:gap-3.5 rounded-lg px-3 py-1.5 sm:px-3.5 sm:py-2 border border-[#fb923c]/45 shadow-[0_4px_16px_rgba(0,0,0,0.45)] pointer-events-auto"
             style={{ backgroundColor: 'rgba(26, 13, 9, 0.86)' }}
@@ -295,8 +391,9 @@ export const GameHud: React.FC<GameHudProps> = ({
             </button>
           </div>
 
+          )}
           {/* Optional Dropdown of all 5 Thai Dog Side Quests */}
-          {questDrawerOpen && (
+          {!battle && questDrawerOpen && (
             <div
               className="w-full rounded-lg p-2.5 border border-[#fb923c]/45 shadow-[0_8px_24px_rgba(0,0,0,0.55)] pointer-events-auto flex flex-col gap-1"
               style={{ backgroundColor: 'rgba(26, 13, 9, 0.94)' }}
@@ -343,6 +440,14 @@ export const GameHud: React.FC<GameHudProps> = ({
         </div>
       )}
 
+      {(battle?.outsideRing || hud.stunned) && hud.phase === 'playing' && (
+        <div className="fixed top-36 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-lg border border-[#f87171] bg-[#450a0a]/90 text-center">
+          <span className="font-display font-bold text-sm text-[#fecaca] whitespace-nowrap">
+            {hud.stunned ? 'ลมแดด! มึนอยู่… หาที่ร่ม (วงฟ้า)' : 'นอกวงแดด! กลับเข้าวงด่วน · Get back in the ring'}
+          </span>
+        </div>
+      )}
+
       {/* Contextual Action Prompt (7-Soi AC Nap / Spirit House) */}
       {hud.contextPrompt && (
         <div className="fixed bottom-16 md:bottom-12 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5">
@@ -366,48 +471,7 @@ export const GameHud: React.FC<GameHudProps> = ({
       {/* Desktop Bottom-Center Arcade Skill Cooldown Bar (Sonic Bark & Soi Dash) */}
       <div className="hidden md:flex fixed bottom-3 left-1/2 -translate-x-1/2 flex-col items-center gap-1.5">
         <div className="flex items-center gap-2.5 pointer-events-auto">
-          {/* Skill 1: Sonic Bark */}
-          <button
-            type="button"
-            tabIndex={-1}
-            data-testid="skill-bark-slot"
-            onClick={(e) => {
-              e.currentTarget.blur();
-              onBark();
-            }}
-            className={`relative overflow-hidden w-36 px-3 py-2 rounded-lg border text-left transition-colors cursor-pointer shadow-[0_4px_16px_rgba(0,0,0,0.48)] ${
-              hud.barkCooldown > 0
-                ? 'border-[#fb923c]/35 text-[#fed7aa]/70'
-                : 'border-[#fde047] text-[#fff7ed] hover:bg-[#3f2012]'
-            }`}
-            style={{ backgroundColor: 'rgba(26, 13, 9, 0.88)' }}
-          >
-            {/* Cooldown vertical curtain overlay */}
-            {hud.barkCooldown > 0 && (
-              <div
-                className="absolute inset-0 bg-[#120704]/78 origin-bottom pointer-events-none"
-                style={{ transform: `scaleY(${Math.min(1, hud.barkCooldownRatio)})` }}
-              />
-            )}
-            <div className="relative z-10 flex items-center justify-between gap-2">
-              <div>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#fde047]">
-                  Q · Click
-                </div>
-                <div className="font-display font-bold text-xs leading-tight">
-                  Bark · เห่าไล่
-                </div>
-              </div>
-              <span
-                className={`font-mono-num text-xs font-extrabold ${
-                  hud.barkCooldown > 0 ? 'text-[#fb923c]' : 'text-[#86efac]'
-                }`}
-                data-testid="skill-bark-cd"
-              >
-                {hud.barkCooldown > 0 ? `${hud.barkCooldown.toFixed(1)}s` : 'RDY'}
-              </span>
-            </div>
-          </button>
+          {hud.skillSlots.map((slot, idx) => (slot ? <SkillCard key={slot.key} slot={slot} onUse={skillHandlers[idx]} /> : null))}
 
           {/* Skill 2: Soi Dash */}
           <button
@@ -455,7 +519,7 @@ export const GameHud: React.FC<GameHudProps> = ({
         </div>
 
         <div className="text-[11px] font-medium text-[#ffedd5]/85 hud-text-shadow">
-          WASD Move · Space Jump · Shift Sprint · E Nap · Drag Look
+          {battle ? 'WASD Move · Space Jump · Shift Sprint · Stay in the ring · Shade = blue circles' : 'WASD Move · Space Jump · Shift Sprint · F Nap · Drag Look'}
         </div>
       </div>
 
@@ -513,18 +577,27 @@ export const GameHud: React.FC<GameHudProps> = ({
 
         {/* Touch Action Buttons with Live Skill Cooldowns */}
         <div className="grid grid-cols-2 gap-1.5">
-          <button
-            type="button"
-            aria-label="Bark"
-            onPointerDown={() => onBark()}
-            className={`h-11 px-3.5 rounded-lg border font-display font-bold text-xs ${
-              hud.barkCooldown > 0
-                ? 'border-[#fb923c]/35 bg-[#331a10] text-[#fdba74]'
-                : 'border-[#fde047]/70 bg-[#ca8a04] text-[#1c0f0a]'
-            }`}
-          >
-            {hud.barkCooldown > 0 ? `Bark ${hud.barkCooldown.toFixed(1)}s` : 'Bark'}
-          </button>
+          {[slot1, slot2].map((slot, idx) =>
+            slot ? (
+              <button
+                key={slot.key}
+                type="button"
+                aria-label={`Skill ${idx + 1}: ${slot.name}`}
+                data-testid={`touch-skill-${idx + 1}`}
+                onPointerDown={() => skillHandlers[idx]()}
+                className="h-12 px-3 rounded-lg border font-display font-bold text-xs"
+                style={
+                  slot.ready
+                    ? { backgroundColor: slot.color, borderColor: '#fff7ed', color: '#1c0f0a' }
+                    : { backgroundColor: '#331a10', borderColor: 'rgba(251,146,60,0.35)', color: '#fdba74' }
+                }
+              >
+                {slot.cooldown > 0 ? `${slot.name} ${slot.cooldown.toFixed(1)}s` : slot.name}
+              </button>
+            ) : (
+              <div key={`empty-${idx}`} />
+            ),
+          )}
           <button
             type="button"
             aria-label="Dash"
@@ -545,6 +618,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           >
             Jump
           </button>
+          {!battle && (
           <button
             type="button"
             aria-label="Nap or Interact"
@@ -554,8 +628,9 @@ export const GameHud: React.FC<GameHudProps> = ({
             className="h-11 px-3 rounded-lg border border-[#38bdf8]/55 text-[#e0f2fe] font-semibold text-xs"
             style={{ backgroundColor: 'rgba(14, 24, 34, 0.88)' }}
           >
-            Nap [E]
+            Nap [F]
           </button>
+          )}
           <button
             type="button"
             aria-label="Sprint"

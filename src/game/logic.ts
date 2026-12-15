@@ -1,5 +1,23 @@
+import {
+  applySkillHit,
+  emptyCooldowns,
+  HEAT_STROKE_HP,
+  inSkillArea,
+  isOutsideRing,
+  RING_BURN_HP,
+  tickHeat,
+  FIRE_RANGE,
+  FIRE_CONE_COS,
+  FROST_RADIUS,
+  FROST_SELF_COOL,
+  MUD_SHIELD,
+} from './combat';
+import { equippedSkills, SKILLS, skillCooldownFor, type Loadout, type SkillId } from './stats';
 import type {
+  BotDog,
+  Combatant,
   ColliderBox,
+  HudSkillSlot,
   DifficultyLevel,
   GamePhase,
   HudSnapshot,
@@ -24,6 +42,7 @@ import {
   TUK_TUK_WAYPOINTS,
   WORLD_COLLIDERS,
   WORLD_PLAY_HALF_EXTENT,
+  isInShade,
 } from './worldData';
 
 const BEST_SCORE_STORAGE_KEY = 'soi_sunset_best_score_v1';
@@ -94,9 +113,11 @@ export function createInitialSimulation(
   phase: GamePhase = 'title',
   bestScore = loadBestScore(),
   difficulty: DifficultyLevel = 'medium',
+  loadout: Loadout | null = null,
 ): SimulationState {
   const cfg = DIFFICULTY_CONFIGS[difficulty];
   const quests = createQuestProgressList();
+  const maxHp = loadout ? loadout.maxHp : 100;
 
   return {
     phase,
@@ -141,6 +162,16 @@ export function createInitialSimulation(
       carryingGarland: false,
       distanceTraveled: 0,
       hurtFlashTimer: 0,
+      id: 'player',
+      hp: maxHp,
+      maxHp,
+      heat: 0,
+      stunTimer: 0,
+      slowTimer: 0,
+      mudShieldTimer: 0,
+      heatGainMul: loadout ? loadout.heatGainMul : 1,
+      skillCooldowns: emptyCooldowns(),
+      lastHitBy: null,
     },
     pickups: createInitialPickups(),
     tukTuks: createInitialTukTuks(difficulty),
@@ -150,7 +181,174 @@ export function createInitialSimulation(
     bannerText: '',
     bannerTimer: 0,
     contextPrompt: null,
+    mode: 'solo',
+    loadout,
+    bots: [],
+    battle: null,
   };
+}
+
+/** Hearts are a view of hp: hpPerHeart = maxHp / maxHearts. */
+export function syncHearts(p: SimulationState['player']): void {
+  const per = p.maxHp / p.maxHearts;
+  p.hearts = Math.max(0, Math.min(p.maxHearts, Math.ceil(p.hp / per - 1e-9)));
+}
+
+/**
+ * Remove hp from the player (heat stroke, ring burn, bot skills) and end the run at 0 hp.
+ * Pass amount 0 when the hp was already removed (applySkillHit) to just run feedback + death check.
+ */
+export function hurtPlayerHp(
+  state: SimulationState,
+  amount: number,
+  events: SimEvent[],
+  reason: string,
+  feedback = true,
+): void {
+  const p = state.player;
+  if (state.phase !== 'playing') return;
+  p.hp = Math.max(0, p.hp - amount);
+  syncHearts(p);
+  if (feedback) {
+    p.hurtFlashTimer = 0.3;
+    state.cameraTrauma = Math.min(1, state.cameraTrauma + 0.4);
+    state.bannerText = reason;
+    state.bannerTimer = 1.6;
+    events.push({ type: 'player_hurt', x: p.x, y: p.y + 0.6, z: p.z, label: reason });
+  }
+  if (p.hp <= 0) {
+    state.phase = 'gameover';
+    state.outcome = 'defeat_hearts';
+    events.push({ type: 'defeat', x: p.x, y: p.y, z: p.z });
+  }
+}
+
+/** Everyone a caster's skill can hit in battle (player + live bots, minus the caster). */
+function combatTargets(state: SimulationState, casterId: string): Combatant[] {
+  const out: Combatant[] = [];
+  if (state.mode === 'battle' && casterId !== 'player' && state.phase === 'playing') out.push(state.player);
+  for (const b of state.bots) {
+    if (b.alive && b.id !== casterId) out.push(b);
+  }
+  return out;
+}
+
+/** Apply a skill from caster to every combatant in its area. */
+export function hitCombatants(
+  state: SimulationState,
+  caster: Combatant,
+  skill: SkillId,
+  power: number,
+  events: SimEvent[],
+): void {
+  for (const t of combatTargets(state, caster.id)) {
+    if (!inSkillArea(caster, t, skill)) continue;
+    const dmg = applySkillHit(t, skill, power, caster.x, caster.z, caster.id);
+    if (t.id === 'player') {
+      if (dmg > 0) hurtPlayerHp(state, 0, events, `${SKILLS[skill].nameEn}!`);
+    } else if (dmg > 0) {
+      events.push({ type: 'skill_hit', x: t.x, y: 1, z: t.z, label: `-${Math.round(dmg)}`, source: caster.id });
+    }
+  }
+}
+
+type SkillCaster = Combatant & { stamina: number; skillCooldowns: Record<SkillId, number> };
+
+/**
+ * Cast fire_breath / frost_howl / mud_roll (and bark / dash for bots). Player bark/dash keep their
+ * legacy code paths in stepSimulation. Returns true when the skill fired.
+ */
+export function castSkill(
+  state: SimulationState,
+  caster: SkillCaster,
+  loadout: Loadout | null,
+  skill: SkillId,
+  events: SimEvent[],
+): boolean {
+  if (caster.stunTimer > 0 || caster.hp <= 0) return false;
+  if (caster.skillCooldowns[skill] > 0) return false;
+  const def = SKILLS[skill];
+  if (caster.stamina < def.fatigueCost) return false;
+
+  caster.skillCooldowns[skill] = loadout ? skillCooldownFor(skill, loadout) : def.cooldown;
+  caster.stamina = Math.max(0, caster.stamina - def.fatigueCost);
+  caster.heat = Math.min(100, caster.heat + def.heatCost);
+
+  const dmgMul = loadout ? loadout.damageMul : 1;
+  const power = skill === 'fire_breath' ? dmgMul * (loadout ? loadout.fireMul : 1) : dmgMul;
+
+  if (skill === 'frost_howl') caster.heat = Math.max(0, caster.heat - FROST_SELF_COOL);
+  if (skill === 'mud_roll') caster.mudShieldTimer = MUD_SHIELD;
+
+  if (skill !== 'mud_roll' && skill !== 'dash') hitCombatants(state, caster, skill, power, events);
+  if (caster.id === 'player' && state.mode === 'solo') scareSoloNpcs(state, caster, skill, events);
+
+  events.push({
+    type: skill === 'bark' ? 'bark' : skill === 'dash' ? 'dash' : skill,
+    x: caster.x,
+    y: caster.y + 0.6,
+    z: caster.z,
+    heading: caster.heading,
+    source: caster.id,
+  });
+  return true;
+}
+
+/** Solo mode: fire breath scares cats / aunties / guards in its cone, frost howl startles aunties / guards. */
+function scareSoloNpcs(state: SimulationState, caster: Combatant, skill: SkillId, events: SimEvent[]): void {
+  if (skill !== 'fire_breath' && skill !== 'frost_howl') return;
+  const hits = (x: number, z: number): boolean => {
+    const dx = x - caster.x;
+    const dz = z - caster.z;
+    const d = Math.hypot(dx, dz);
+    if (skill === 'frost_howl') return d <= FROST_RADIUS;
+    if (d > FIRE_RANGE + 0.8) return false;
+    if (d < 0.8) return true;
+    return (dx * Math.sin(caster.heading) + dz * Math.cos(caster.heading)) / d >= FIRE_CONE_COS - 0.1;
+  };
+  // Fire / frost also honk tuk-tuks and scare cats so loadouts without bark can finish every quest.
+  for (const tt of state.tukTuks) {
+    if (tt.barkedCooldown > 0) continue;
+    const near = Math.hypot(tt.x - caster.x, tt.z - caster.z) <= (skill === 'frost_howl' ? FROST_RADIUS + 1.8 : FIRE_RANGE + 1.8);
+    if (!near || (skill === 'fire_breath' && !hits(tt.x, tt.z) && Math.hypot(tt.x - caster.x, tt.z - caster.z) > 2.5)) continue;
+    tt.barkedCooldown = 2.0;
+    tt.boostTimer = 1.6;
+    addScoreWithCombo(state, 120);
+    events.push({ type: 'tuk_tuk_honk', x: tt.x, y: 1.2, z: tt.z, label: 'BEEP BEEP!' });
+    advanceQuestProgress(state, 'tuk_tuk_bark', 1, events);
+  }
+  {
+    for (const cat of state.cats) {
+      if (cat.chasedOff || !hits(cat.x, cat.z)) continue;
+      const dist = Math.hypot(cat.x - caster.x, cat.z - caster.z);
+      cat.chasedOff = true;
+      cat.fleeTimer = 2.6;
+      const inv = dist > 0.01 ? 1 / dist : 1;
+      cat.fleeDirX = (cat.x - caster.x) * inv;
+      cat.fleeDirZ = (cat.z - caster.z) * inv;
+      addScoreWithCombo(state, 160);
+      events.push({ type: 'cat_scared', x: cat.x, y: 0.6, z: cat.z, label: 'HISSS!' });
+      advanceQuestProgress(state, 'soi_cats', 1, events);
+    }
+  }
+  for (const a of state.aunties) {
+    if ((a.state === 'chase' || a.state === 'telegraph') && hits(a.x, a.z)) {
+      a.state = 'return';
+      a.stateTimer = 0;
+    }
+  }
+  for (const g of state.guards) {
+    if (g.state !== 'stunned_retreat' && hits(g.x, g.z)) {
+      g.state = 'stunned_retreat';
+      g.stateTimer = 3.8;
+      addScoreWithCombo(state, 80);
+      events.push({ type: 'guard_startled', x: g.x, y: 1.5, z: g.z, label: 'WHOA!' });
+    }
+  }
+}
+
+function legacyOrLoadoutCd(state: SimulationState, skill: 'bark' | 'dash', legacy: number): number {
+  return state.loadout ? skillCooldownFor(skill, state.loadout) : legacy;
 }
 
 export function normalizeAngle(angle: number): number {
@@ -293,7 +491,8 @@ export function damagePlayer(
   if (p.invulnTimer > 0 || state.phase !== 'playing') return false;
 
   const dmg = damageOverride ?? DIFFICULTY_CONFIGS[state.difficulty].damagePerHit;
-  p.hearts = Math.max(0, p.hearts - dmg);
+  p.hp = Math.max(0, p.hp - dmg * (p.maxHp / p.maxHearts));
+  syncHearts(p);
   p.invulnTimer = 1.6;
   p.hurtFlashTimer = 0.35;
   p.isNapping = false;
@@ -464,11 +663,37 @@ export function stepSimulation(
   p.barkActiveTimer = Math.max(0, p.barkActiveTimer - dt);
   p.dashCooldown = Math.max(0, p.dashCooldown - dt);
   p.dashActiveTimer = Math.max(0, p.dashActiveTimer - dt);
+  p.stunTimer = Math.max(0, p.stunTimer - dt);
+  p.slowTimer = Math.max(0, p.slowTimer - dt);
+  p.mudShieldTimer = Math.max(0, p.mudShieldTimer - dt);
+  for (const k of Object.keys(p.skillCooldowns) as SkillId[]) {
+    p.skillCooldowns[k] = Math.max(0, p.skillCooldowns[k] - dt);
+  }
+  const stunned = p.stunTimer > 0;
+  const speedMul = (state.loadout ? state.loadout.walkSpeed / WALK_SPEED : 1) * (p.slowTimer > 0 ? 0.5 : 1);
+
+  // Skill slots (Q / E): map to bark or a G2 skill
+  let barkPressed = input.barkJustPressed;
+  let dashPressed = Boolean(input.dashJustPressed);
+  const slotSkills: SkillId[] = [];
+  const slots = equippedSkills(state.loadout ?? { skills: ['dash', 'bark'] });
+  if (input.skill1JustPressed && slots[0]) slotSkills.push(slots[0]);
+  if (input.skill2JustPressed && slots[1]) slotSkills.push(slots[1]);
+  for (const sk of slotSkills) {
+    if (sk === 'bark') barkPressed = true;
+    else if (sk === 'dash') dashPressed = true;
+  }
+  if (stunned) {
+    barkPressed = false;
+    dashPressed = false;
+  }
 
   // 1. Movement, Soi Dash Skill & Stamina
-  const mag = Math.hypot(input.moveX, input.moveZ);
-  const normX = mag > 1 ? input.moveX / mag : input.moveX;
-  const normZ = mag > 1 ? input.moveZ / mag : input.moveZ;
+  const moveX = stunned ? 0 : input.moveX;
+  const moveZ = stunned ? 0 : input.moveZ;
+  const mag = Math.hypot(moveX, moveZ);
+  const normX = mag > 1 ? moveX / mag : moveX;
+  const normZ = mag > 1 ? moveZ / mag : moveZ;
 
   const fwdX = -Math.sin(input.cameraYaw);
   const fwdZ = -Math.cos(input.cameraYaw);
@@ -480,8 +705,8 @@ export function stepSimulation(
   const wishMag = Math.hypot(wishX, wishZ);
 
   // Skill 2: Soi Dash (6s cooldown — burst speed + dodge i-frames + stamina boost)
-  if (input.dashJustPressed && p.dashCooldown <= 0) {
-    p.dashCooldown = DASH_COOLDOWN;
+  if (dashPressed && p.dashCooldown <= 0) {
+    p.dashCooldown = legacyOrLoadoutCd(state, 'dash', DASH_COOLDOWN);
     p.dashActiveTimer = DASH_DURATION;
     p.invulnTimer = Math.max(p.invulnTimer, DASH_DURATION + 0.14);
     p.stamina = Math.min(p.maxStamina, p.stamina + 28);
@@ -510,7 +735,7 @@ export function stepSimulation(
     p.vx = dashDirX * DASH_SPEED;
     p.vz = dashDirZ * DASH_SPEED;
   } else {
-    const targetSpeed = wantsSprint ? SPRINT_SPEED : WALK_SPEED;
+    const targetSpeed = (wantsSprint ? SPRINT_SPEED : WALK_SPEED) * speedMul;
     const accel = p.grounded ? 14 : 6;
     const dampAlpha = 1 - Math.exp(-accel * dt);
     const targetVx = wishMag > 0.05 ? (wishX / wishMag) * targetSpeed : 0;
@@ -533,7 +758,7 @@ export function stepSimulation(
     p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
   }
 
-  if (input.jumpJustPressed) {
+  if (input.jumpJustPressed && !stunned) {
     p.jumpBufferTimer = JUMP_BUFFER_TIME;
   } else {
     p.jumpBufferTimer = Math.max(0, p.jumpBufferTimer - dt);
@@ -571,11 +796,12 @@ export function stepSimulation(
   p.distanceTraveled += Math.hypot(p.x - prevX, p.z - prevZ);
 
   // 3. Bark Action (Interacts with Tuk-Tuks, Alley Cats, Aunties, and 7-Soi Store Guard!)
-  if (input.barkJustPressed && p.barkCooldown <= 0) {
-    p.barkCooldown = BARK_COOLDOWN;
+  if (barkPressed && p.barkCooldown <= 0) {
+    p.barkCooldown = legacyOrLoadoutCd(state, 'bark', BARK_COOLDOWN);
     p.barkActiveTimer = 0.32;
     state.cameraTrauma = Math.min(1, state.cameraTrauma + 0.16);
     events.push({ type: 'bark', x: p.x, y: p.y + 0.55, z: p.z });
+    hitCombatants(state, p, 'bark', state.loadout ? state.loadout.damageMul : 1, events);
 
     for (const tt of state.tukTuks) {
       const dist = Math.hypot(tt.x - p.x, tt.z - p.z);
@@ -632,6 +858,13 @@ export function stepSimulation(
     }
   }
 
+  // 3b. G2 skills (fire breath / frost howl / mud roll)
+  if (!stunned) {
+    for (const sk of slotSkills) {
+      if (sk !== 'bark' && sk !== 'dash') castSkill(state, p, state.loadout, sk, events);
+    }
+  }
+
   // 4. Pickups
   for (const item of state.pickups) {
     if (item.collected) continue;
@@ -665,7 +898,7 @@ export function stepSimulation(
   const distToSeven = Math.hypot(p.x - SEVEN_SOI_NAP_SPOT.x, p.z - SEVEN_SOI_NAP_SPOT.z);
   if (napQuest && !napQuest.completed && distToSeven <= SEVEN_SOI_NAP_SPOT.radius) {
     if (input.interact) {
-      p.isNapping = true;
+      p.isNapping = !stunned;
       state.napProgress = Math.min(1, state.napProgress + dt / NAP_DURATION);
       const guardApproaching = state.guards.some(
         (g) => g.state === 'telegraph' || g.state === 'disrupt',
@@ -675,11 +908,12 @@ export function stepSimulation(
         : `Napping in 7-Soi AC... ${Math.round(state.napProgress * 100)}%`;
       if (state.napProgress >= 1) {
         p.isNapping = false;
-        p.hearts = Math.min(p.maxHearts, p.hearts + 1);
+        p.hp = Math.min(p.maxHp, p.hp + p.maxHp / p.maxHearts);
+        syncHearts(p);
         advanceQuestProgress(state, 'seven_nap', 1, events);
       }
     } else {
-      state.contextPrompt = 'Hold [E] to Nap in 7-Soi AC Breeze';
+      state.contextPrompt = 'Hold [F] to Nap in 7-Soi AC Breeze';
     }
   } else {
     state.napProgress = Math.max(0, state.napProgress - dt * 0.45);
@@ -695,6 +929,21 @@ export function stepSimulation(
       state.contextPrompt = 'Bring the Giant Swing Marigold Garland here';
     }
   }
+
+  // 5b. Heat (sun +2/s, shade/nap -10/s, outside the battle ring +12/s) and heat stroke
+  const ring = state.battle?.ring ?? null;
+  if (tickHeat(p, dt, { napping: p.isNapping, ring })) {
+    p.isNapping = false;
+    events.push({ type: 'heat_stroke', x: p.x, y: p.y + 1.2, z: p.z, label: 'ลมแดด! Heat stroke' });
+    hurtPlayerHp(state, HEAT_STROKE_HP, events, 'ลมแดด! Heat stroke! Find shade');
+  }
+  if (ring && isOutsideRing(p.x, p.z, ring)) {
+    hurtPlayerHp(state, RING_BURN_HP * dt, events, '', false);
+  }
+  syncHearts(p);
+  p.skillCooldowns.bark = p.barkCooldown;
+  p.skillCooldowns.dash = p.dashCooldown;
+  if (state.phase !== 'playing') return events;
 
   // 6. Update Distinct NPC Archetypes & Quest Disruptors
   updateTukTuks(state, dt, true, events);
@@ -1051,5 +1300,54 @@ export function buildHudSnapshot(state: SimulationState, cameraYaw: number): Hud
     bannerText: state.bannerText,
     contextPrompt: state.contextPrompt,
     hurtFlash: state.player.hurtFlashTimer > 0,
+    mode: state.mode,
+    hp: Math.ceil(state.player.hp),
+    maxHp: state.player.maxHp,
+    heat: Math.round(state.player.heat),
+    fatigue: Math.round(100 - (state.player.stamina / state.player.maxStamina) * 100),
+    stunned: state.player.stunTimer > 0,
+    inShade: isInShade(state.player.x, state.player.z) || state.player.isNapping,
+    skillSlots: buildSkillSlots(state),
+    battle: buildBattleHud(state),
+  };
+}
+
+function buildSkillSlots(state: SimulationState): (HudSkillSlot | null)[] {
+  const p = state.player;
+  const slots = equippedSkills(state.loadout ?? { skills: ['dash', 'bark'] });
+  const keys = ['Q', 'E'];
+  const out: (HudSkillSlot | null)[] = slots.map((id, i) => {
+    if (!id) return null;
+    const cd = id === 'bark' ? p.barkCooldown : id === 'dash' ? p.dashCooldown : p.skillCooldowns[id];
+    const full = state.loadout ? skillCooldownFor(id, state.loadout) : SKILLS[id].cooldown;
+    const def = SKILLS[id];
+    const affordable = p.stamina >= def.fatigueCost;
+    return {
+      id,
+      name: def.name,
+      key: keys[i],
+      cooldown: cd,
+      cooldownRatio: full > 0 ? Math.min(1, cd / full) : 0,
+      ready: cd <= 0 && affordable && p.stunTimer <= 0,
+      color: def.color,
+    };
+  });
+  return out;
+}
+
+function buildBattleHud(state: SimulationState): HudSnapshot['battle'] {
+  const b = state.battle;
+  if (!b) return null;
+  const alive = state.bots.filter((bot: BotDog) => bot.alive).length + (state.player.hp > 0 ? 1 : 0);
+  return {
+    alive,
+    total: state.bots.length + 1,
+    kills: b.kills,
+    ringRadius: b.ring.radius,
+    nextShrinkIn: b.ring.nextShrinkIn,
+    outsideRing: isOutsideRing(state.player.x, state.player.z, b.ring),
+    placement: b.placement,
+    won: b.won,
+    ranked: b.ranked,
   };
 }

@@ -46,9 +46,14 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   const activeCfg = DIFFICULTY_CONFIGS[difficulty];
   const playedCfg = DIFFICULTY_CONFIGS[hud.difficulty];
 
+  const battle = hud.battle;
   const title = isPaused
     ? 'Paused'
-    : isVictory
+    : battle
+      ? battle.won
+        ? 'หมาตัวสุดท้าย! Last Dog Standing'
+        : `ล้มแล้ว · #${battle.placement} of ${battle.total}`
+      : isVictory
       ? 'Soi Legend!'
       : hud.outcome === 'defeat_time'
         ? 'Sunset Faded'
@@ -56,7 +61,9 @@ export const StatusModal: React.FC<StatusModalProps> = ({
 
   const subtitle = isPaused
     ? `${playerName} is taking a quick breather by the noodle stall.`
-    : isVictory
+    : battle
+      ? `${battle.kills} kills · score = time×10 + kills×150${battle.won ? ' + 1000 win bonus' : ''}${battle.ranked ? ' · Ranked run' : ''}`
+      : isVictory
       ? `${playerName} cleared all 5 Thai street dog side quests before nightfall!`
       : hud.outcome === 'defeat_time'
         ? `The golden hour ended before ${playerName} finished every side quest.`
@@ -100,10 +107,10 @@ export const StatusModal: React.FC<StatusModalProps> = ({
           </div>
           <div className="rounded-lg p-2.5 border border-[#fb923c]/25 bg-[#2d1710]">
             <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#fdba74]">
-              Quests
+              {battle ? 'Kills' : 'Quests'}
             </span>
             <span className="font-mono-num text-lg sm:text-xl font-bold text-[#fde047]">
-              {hud.questsCompleted}/{hud.totalQuests}
+              {battle ? battle.kills : `${hud.questsCompleted}/${hud.totalQuests}`}
             </span>
           </div>
           <div className="rounded-lg p-2.5 border border-[#fb923c]/25 bg-[#2d1710]">

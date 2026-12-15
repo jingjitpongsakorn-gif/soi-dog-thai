@@ -14,6 +14,10 @@ export interface DogRig {
   barkRing: THREE.Mesh;
   dashAura: THREE.Mesh;
   contactShadow: THREE.Mesh;
+  /** Main fur material (tinted per breed). */
+  furMaterial: THREE.MeshStandardMaterial;
+  /** Scarf / collar material (tinted by equipped collar). */
+  collarMaterial: THREE.MeshStandardMaterial;
 }
 
 export function createContactShadow(
@@ -304,6 +308,8 @@ export function createDogModel(textures: ProceduralTexturePack): DogRig {
     barkRing,
     dashAura,
     contactShadow,
+    furMaterial: furWarm,
+    collarMaterial: collarMat,
   };
 }
 

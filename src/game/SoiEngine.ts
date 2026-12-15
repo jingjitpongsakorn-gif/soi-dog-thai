@@ -5,6 +5,7 @@ import {
   buildHudSnapshot,
   createInitialSimulation,
   getActiveObjectiveTarget,
+  loadBestScore,
   stepSimulation,
 } from './logic';
 import {
@@ -24,8 +25,20 @@ import {
   type DogRig,
 } from './models';
 import { createProceduralTexturePack, type ProceduralTexturePack } from './textures';
-import type { DifficultyLevel, GamePhase, HudSnapshot, InputState, SimEvent, SimulationState } from './types';
+import { createBattleSimulation, dailySeed, stepBattle, type BattleState } from './battle';
+import { BREEDS, computeLoadout, ITEMS, type Loadout } from './stats';
+import type {
+  DifficultyLevel,
+  GameOptions,
+  GameOverPayload,
+  GamePhase,
+  HudSnapshot,
+  InputState,
+  SimEvent,
+  SimulationState,
+} from './types';
 import {
+  SHADE_ZONES,
   FOOD_CARTS,
   GIANT_SWING_LANDMARK,
   SEVEN_SOI_BUILDING,
@@ -92,6 +105,12 @@ export class SoiEngine {
   private auntieMeshes: { group: THREE.Group; broomArm: THREE.Group; alertIcon: THREE.Mesh }[] = [];
   private guardMeshes: { group: THREE.Group; armGroup: THREE.Group; alertIcon: THREE.Mesh }[] = [];
   private catMeshes: { group: THREE.Group; tail: THREE.Mesh }[] = [];
+  private botRigs: { rig: DogRig; hpBar: THREE.Group; hpFill: THREE.Mesh; breed: number }[] = [];
+  private ringBand!: THREE.Mesh;
+  private ringWall!: THREE.Mesh;
+  private shadeMeshes: THREE.Mesh[] = [];
+  private gameOptions: GameOptions = { mode: 'solo', ranked: false, loadout: computeLoadout(0, []) };
+  private onGameOver?: (payload: GameOverPayload) => void;
   private acPadRing!: THREE.Mesh;
   private shrineRing!: THREE.Mesh;
   private objectiveBeacon!: THREE.Group;
@@ -107,6 +126,8 @@ export class SoiEngine {
   private jumpQueued = false;
   private barkQueued = false;
   private dashQueued = false;
+  private skill1Queued = false;
+  private skill2Queued = false;
   private virtualMoveX = 0;
   private virtualMoveZ = 0;
   private virtualSprint = false;
@@ -138,7 +159,9 @@ export class SoiEngine {
     initialDifficulty: DifficultyLevel,
     onHudUpdate: (snapshot: HudSnapshot) => void,
     onAudioToggle?: (muted: boolean) => void,
+    onGameOver?: (payload: GameOverPayload) => void,
   ) {
+    this.onGameOver = onGameOver;
     this.container = container;
     this.onHudUpdate = onHudUpdate;
     this.onAudioToggle = onAudioToggle;
@@ -744,6 +767,85 @@ export class SoiEngine {
       this.catMeshes.push(rig);
       this.scene.add(rig.group);
     }
+
+    this.buildBattleActors();
+  }
+
+  /** Last Dog Standing: 7 bot dogs (player model, tinted, no shadows), sun ring, shade circles. */
+  private buildBattleActors(): void {
+    const barBg = new THREE.MeshBasicMaterial({ color: 0x1c0d09, transparent: true, opacity: 0.75, depthWrite: false });
+    const barGeo = new THREE.PlaneGeometry(1, 0.12);
+    const fillGeo = new THREE.PlaneGeometry(1, 0.12);
+    fillGeo.translate(0.5, 0, 0.001);
+    for (let i = 0; i < 7; i++) {
+      const rig = createDogModel(this.textures);
+      rig.root.traverse((o) => {
+        o.castShadow = false;
+        o.receiveShadow = false;
+      });
+      // createDogModel builds fresh materials per call, so each bot can be tinted on its own.
+      // Lighter shading for mobile: drop bump maps on bot materials.
+      rig.root.traverse((o) => {
+        const m = o as THREE.Mesh;
+        const mat = m.isMesh ? (m.material as THREE.MeshStandardMaterial) : null;
+        if (mat && !Array.isArray(mat) && mat.isMeshStandardMaterial && mat.bumpMap) {
+          mat.bumpMap = null;
+          mat.needsUpdate = true;
+        }
+      });
+      rig.mouthGarland.visible = false;
+      rig.root.visible = false;
+      this.scene.add(rig.root);
+
+      const hpBar = new THREE.Group();
+      const bg = new THREE.Mesh(barGeo, barBg);
+      bg.scale.set(1.04, 1.5, 1);
+      const hpFill = new THREE.Mesh(
+        fillGeo,
+        new THREE.MeshBasicMaterial({ color: 0xef4444, depthWrite: false }),
+      );
+      hpFill.position.x = -0.5;
+      hpBar.add(bg, hpFill);
+      hpBar.visible = false;
+      this.scene.add(hpBar);
+      this.botRigs.push({ rig, hpBar, hpFill, breed: 0 });
+    }
+
+    const bandGeo = new THREE.RingGeometry(0.985, 1, 96);
+    bandGeo.rotateX(-Math.PI / 2);
+    this.ringBand = new THREE.Mesh(
+      bandGeo,
+      new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }),
+    );
+    this.ringBand.position.y = 0.05;
+    this.ringBand.visible = false;
+    this.scene.add(this.ringBand);
+
+    const wallGeo = new THREE.CylinderGeometry(1, 1, 1, 64, 1, true);
+    wallGeo.translate(0, 0.5, 0);
+    this.ringWall = new THREE.Mesh(
+      wallGeo,
+      new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }),
+    );
+    this.ringWall.visible = false;
+    this.scene.add(this.ringWall);
+
+    const shadeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.2, depthWrite: false });
+    for (const z of SHADE_ZONES) {
+      const geo = new THREE.CircleGeometry(z.r, 28);
+      geo.rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(geo, shadeMat);
+      m.position.set(z.x, 0.04, z.z);
+      this.shadeMeshes.push(m);
+      this.scene.add(m);
+    }
+  }
+
+  /** Breed fur tint + collar colour from the first equipped item. */
+  private retintRig(rig: DogRig, loadout: Loadout): void {
+    rig.furMaterial.color.setHex(BREEDS[loadout.breed].color);
+    const item = loadout.items[0];
+    rig.collarMaterial.color.setHex(item !== undefined ? ITEMS[item].color : 0xdc2626);
   }
 
   private buildParticlePool(): void {
@@ -867,6 +969,16 @@ export class SoiEngine {
     }
   }
 
+  /** Mode + loadout for the next startGame() (App calls this whenever the title selection changes). */
+  public setGameOptions(opts: GameOptions): void {
+    this.gameOptions = opts;
+    this.retintRig(this.dogRig, opts.loadout);
+  }
+
+  public getGameOptions(): GameOptions {
+    return this.gameOptions;
+  }
+
   public startGame(overrideDifficulty?: DifficultyLevel): void {
     if (overrideDifficulty) {
       this.difficulty = overrideDifficulty;
@@ -877,7 +989,17 @@ export class SoiEngine {
     this.jumpQueued = false;
     this.barkQueued = false;
     this.dashQueued = false;
-    this.sim = createInitialSimulation('playing', this.sim.bestScore, this.difficulty);
+    this.skill1Queued = false;
+    this.skill2Queued = false;
+    const opts = this.gameOptions;
+    this.retintRig(this.dogRig, opts.loadout);
+    for (const br of this.botRigs) br.breed = 0; // force bot retint (items may differ)
+    if (opts.mode === 'battle') {
+      const seed = opts.ranked ? dailySeed() : (Math.random() * 0x7fffffff) | 0;
+      this.sim = createBattleSimulation(opts.loadout, seed, opts.ranked);
+    } else {
+      this.sim = createInitialSimulation('playing', loadBestScore(), this.difficulty, opts.loadout);
+    }
     this.cameraYaw = 0;
     this.resetPickupVisibility();
     this.snapCameraForPhase('playing');
@@ -911,7 +1033,7 @@ export class SoiEngine {
 
   public returnToTitle(): void {
     this.keys.clear();
-    this.sim = createInitialSimulation('title', this.sim.bestScore, this.difficulty);
+    this.sim = createInitialSimulation('title', loadBestScore(), this.difficulty);
     this.cameraYaw = 0;
     this.resetPickupVisibility();
     this.snapCameraForPhase('title');
@@ -949,9 +1071,19 @@ export class SoiEngine {
     this.jumpQueued = true;
   }
 
+  /** Legacy name: the touch/click "bark" button now fires skill slot 1 (bark for mutt). */
   public triggerBark(): void {
+    this.triggerSkill1();
+  }
+
+  public triggerSkill1(): void {
     this.audio.unlock();
-    this.barkQueued = true;
+    this.skill1Queued = true;
+  }
+
+  public triggerSkill2(): void {
+    this.audio.unlock();
+    this.skill2Queued = true;
   }
 
   public triggerDash(): void {
@@ -1034,7 +1166,8 @@ export class SoiEngine {
       if (document.querySelector('[role="dialog"]')) {
         return;
       }
-      if (code === 'Enter' || code === 'Space') {
+      // Ranked runs start only from the button (App gates them on wallet + bone).
+      if ((code === 'Enter' || code === 'Space') && !this.gameOptions.ranked) {
         this.startGame();
       }
       return;
@@ -1052,7 +1185,7 @@ export class SoiEngine {
       return;
     }
 
-    if (code === 'KeyR' && (this.sim.phase === 'playing' || this.sim.phase === 'paused' || this.sim.phase === 'gameover')) {
+    if (code === 'KeyR' && !this.gameOptions.ranked && (this.sim.phase === 'playing' || this.sim.phase === 'paused' || this.sim.phase === 'gameover')) {
       this.startGame();
       return;
     }
@@ -1062,7 +1195,8 @@ export class SoiEngine {
 
     if (!this.keys.has(code)) {
       if (code === 'Space') this.jumpQueued = true;
-      if (code === 'KeyQ' || code === 'KeyF') this.barkQueued = true;
+      if (code === 'KeyQ') this.skill1Queued = true;
+      if (code === 'KeyE') this.skill2Queued = true;
       if (code === 'KeyC' || code === 'KeyV') this.dashQueued = true;
     }
     this.keys.add(code);
@@ -1129,7 +1263,7 @@ export class SoiEngine {
     this.isDraggingCamera = false;
     // Quick click without drag triggers Bark!
     if (this.pointerMovedDist < 8 && this.sim.phase === 'playing') {
-      this.barkQueued = true;
+      this.skill1Queued = true;
     }
   };
 
@@ -1227,23 +1361,74 @@ export class SoiEngine {
       moveX: Math.max(-1, Math.min(1, moveX)),
       moveZ: Math.max(-1, Math.min(1, moveZ)),
       sprint: this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.virtualSprint,
-      interact: this.keys.has('KeyE') || this.virtualInteract,
+      interact: this.keys.has('KeyF') || this.virtualInteract,
       jumpHeld: this.keys.has('Space'),
       jumpJustPressed: this.jumpQueued,
       barkJustPressed: this.barkQueued,
       dashJustPressed: this.dashQueued,
+      skill1JustPressed: this.skill1Queued,
+      skill2JustPressed: this.skill2Queued,
       cameraYaw: this.cameraYaw,
     };
 
     this.jumpQueued = false;
     this.barkQueued = false;
     this.dashQueued = false;
+    this.skill1Queued = false;
+    this.skill2Queued = false;
     return input;
+  }
+
+  private isNearPlayer(ev: SimEvent, r = 16): boolean {
+    return Math.hypot(ev.x - this.sim.player.x, ev.z - this.sim.player.z) <= r;
+  }
+
+  private spawnCone(ev: SimEvent, hex: number): void {
+    const h = ev.heading ?? 0;
+    for (let d = 0.8; d <= 5; d += 1.05) {
+      this.spawnParticles(ev.x + Math.sin(h) * d, ev.y, ev.z + Math.cos(h) * d, 3, hex, 1.2 + d * 0.3, 1.2, 0.45, 0.6 + d * 0.12);
+    }
   }
 
   private handleSimEvents(events: SimEvent[]): void {
     for (const ev of events) {
+      const fromBot = ev.source !== undefined && ev.source !== 'player';
+      if (fromBot && (ev.type === 'bark' || ev.type === 'dash')) {
+        if (this.isNearPlayer(ev)) {
+          if (ev.type === 'bark') this.audio.playBark();
+          else this.audio.playDash();
+        }
+        this.spawnParticles(ev.x, ev.y, ev.z, 8, ev.type === 'bark' ? 0xfde047 : 0x38bdf8, 4.2, 1.4, 0.4, 0.5);
+        continue;
+      }
       switch (ev.type) {
+        case 'fire_breath':
+          if (this.isNearPlayer(ev)) this.audio.playDash();
+          this.spawnCone(ev, 0xf97316);
+          this.spawnCone(ev, 0xfde047);
+          break;
+        case 'frost_howl':
+          if (this.isNearPlayer(ev)) this.audio.playBark();
+          this.spawnParticles(ev.x, ev.y, ev.z, 22, 0x67e8f9, 6.5, 1.2, 0.6, 0.6);
+          break;
+        case 'mud_roll':
+          if (this.isNearPlayer(ev)) this.audio.playLand();
+          this.spawnParticles(ev.x, 0.2, ev.z, 16, 0x92400e, 3.2, 2.0, 0.6, 0.65);
+          break;
+        case 'heat_stroke':
+          if (!fromBot) this.audio.playHurt(false);
+          this.spawnParticles(ev.x, ev.y, ev.z, 12, 0xef4444, 2.2, 3.0, 0.7, 0.55);
+          break;
+        case 'skill_hit':
+          this.spawnParticles(ev.x, ev.y, ev.z, 6, 0xfca5a5, 3.0, 2.0, 0.4, 0.5);
+          break;
+        case 'bot_down':
+          if (ev.source === 'player') this.audio.playQuestComplete();
+          this.spawnParticles(ev.x, ev.y, ev.z, 20, 0xfde047, 4.6, 3.6, 0.8, 0.7);
+          break;
+        case 'ring_shrink':
+          this.audio.playGuardWarn();
+          break;
         case 'jump':
           this.audio.playJump();
           this.dogScaleX = 0.84;
@@ -1331,7 +1516,14 @@ export class SoiEngine {
     const prevQuests = this.sim.quests.filter((q) => q.completed).length;
 
     const input = this.gatherInput(dt);
-    const events = stepSimulation(this.sim, input, dt, WORLD_COLLIDERS);
+    const events =
+      this.sim.mode === 'battle' && this.sim.battle
+        ? stepBattle(this.sim as BattleState, input, dt)
+        : stepSimulation(this.sim, input, dt, WORLD_COLLIDERS);
+
+    if (prevPhase === 'playing' && this.sim.phase === 'gameover') {
+      this.emitGameOver();
+    }
 
     if (events.length > 0) {
       this.handleSimEvents(events);
@@ -1357,6 +1549,106 @@ export class SoiEngine {
     if (importantChange || this.hudEmitAccum >= 0.1) {
       this.hudEmitAccum = 0;
       this.emitHud();
+    }
+  }
+
+  private emitGameOver(): void {
+    const sim = this.sim;
+    const l = sim.loadout ?? this.gameOptions.loadout;
+    const payload: GameOverPayload = {
+      mode: sim.mode,
+      ranked: Boolean(sim.battle?.ranked),
+      score: Math.round(sim.score),
+      elapsed: Math.round(sim.elapsedPlayTime * 10) / 10,
+      breed: l.breed,
+      power: l.power,
+      items: [...l.items],
+      kills: sim.battle?.kills ?? 0,
+      won: sim.mode === 'battle' ? Boolean(sim.battle?.won) : false,
+      seed: sim.battle?.seed ?? 0,
+      placement: sim.battle?.placement ?? 0,
+    };
+    try {
+      this.onGameOver?.(payload);
+    } catch (err) {
+      console.error('onGameOver handler failed', err);
+    }
+  }
+
+  private syncBattleVisuals(dt: number): void {
+    const battle = this.sim.mode === 'battle' ? this.sim.battle : null;
+    this.ringBand.visible = Boolean(battle);
+    this.ringWall.visible = Boolean(battle);
+    if (battle) {
+      const r = Math.max(0.05, battle.ring.radius);
+      this.ringBand.position.set(battle.ring.x, 0.05, battle.ring.z);
+      this.ringBand.scale.set(r, 1, r);
+      this.ringWall.position.set(battle.ring.x, 0, battle.ring.z);
+      this.ringWall.scale.set(r, 3, r);
+      (this.ringBand.material as THREE.MeshBasicMaterial).opacity = 0.65 + Math.sin(this.visualTime * 4) * 0.2;
+    }
+
+    this.botRigs.forEach((br, idx) => {
+      const bot = battle ? this.sim.bots[idx] : undefined;
+      const show = Boolean(bot && bot.alive);
+      br.rig.root.visible = show;
+      br.hpBar.visible = show;
+      if (!bot || !show) return;
+      if (br.breed !== bot.breed + 1) {
+        this.retintRig(br.rig, bot.loadout);
+        br.breed = bot.breed + 1;
+      }
+      const rig = br.rig;
+      rig.root.position.set(bot.x, 0, bot.z);
+      rig.root.rotation.y = bot.heading;
+      const stride = bot.distanceTraveled * 2.5;
+      const amp = 0.6;
+      rig.legs[0].rotation.x = Math.sin(stride) * amp;
+      rig.legs[1].rotation.x = -Math.sin(stride) * amp;
+      rig.legs[2].rotation.x = -Math.sin(stride) * amp;
+      rig.legs[3].rotation.x = Math.sin(stride) * amp;
+      rig.tailPivot.rotation.z = Math.sin(this.visualTime * 10 + idx) * 0.45;
+      const stunned = bot.stunTimer > 0;
+      rig.bodyGroup.rotation.z = stunned ? Math.sin(this.visualTime * 20) * 0.15 : 0;
+      rig.bodyGroup.visible = !(bot.invulnTimer > 0.15 && Math.floor(this.visualTime * 16) % 2 === 0);
+      rig.dashAura.visible = bot.dashActiveTimer > 0;
+      if (bot.barkActiveTimer > 0) {
+        const progress = 1 - bot.barkActiveTimer / 0.32;
+        rig.barkRing.visible = true;
+        rig.barkRing.scale.setScalar(1 + progress * 5.2);
+        (rig.barkRing.material as THREE.MeshBasicMaterial).opacity = (1 - progress) * 0.85;
+      } else {
+        rig.barkRing.visible = false;
+      }
+      rig.headGroup.rotation.x = bot.barkActiveTimer > 0 ? -0.28 : 0;
+
+      br.hpBar.position.set(bot.x, 1.75, bot.z);
+      br.hpBar.quaternion.copy(this.camera.quaternion);
+      br.hpFill.scale.x = Math.max(0.001, bot.hp / bot.maxHp);
+      const heatHot = bot.heat > 70;
+      (br.hpFill.material as THREE.MeshBasicMaterial).color.setHex(heatHot ? 0xf97316 : 0xef4444);
+    });
+
+    // Player status tells: mud shield (brown aura), stun wobble
+    const p = this.sim.player;
+    if (p.stunTimer > 0) {
+      this.dogRig.bodyGroup.rotation.z = Math.sin(this.visualTime * 20) * 0.15;
+    } else {
+      this.dogRig.bodyGroup.rotation.z = 0;
+    }
+    if (p.mudShieldTimer > 0) {
+      this.stepDustAccum += dt;
+      if (this.stepDustAccum >= 0.12) {
+        this.stepDustAccum = 0;
+        this.spawnParticles(p.x, 0.3, p.z, 1, 0x92400e, 1.0, 0.8, 0.4, 0.45);
+      }
+    }
+
+    // Solo-only actors hide in battle
+    const solo = this.sim.mode !== 'battle';
+    if (!solo) {
+      for (const c of this.catMeshes) c.group.visible = false;
+      for (const m of this.pickupMeshes.values()) m.visible = false;
     }
   }
 
@@ -1541,6 +1833,8 @@ export class SoiEngine {
         arrow.position.y = 2.6 + Math.sin(this.visualTime * 4) * 0.3;
       }
     }
+
+    this.syncBattleVisuals(dt);
   }
 
   private updateCamera(dt: number): void {

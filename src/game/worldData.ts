@@ -98,6 +98,23 @@ export const GARLAND_SPAWN_SPOT = {
   z: -21.5,
 };
 
+/** Cool shade spots (awnings, 7-Soi AC, temple tree). Heat drops -10/s inside. */
+export const SHADE_ZONES: { x: number; z: number; r: number }[] = [
+  { x: -9.8, z: 5, r: 2.8 },
+  { x: -9.4, z: 18, r: 2.2 },
+  { x: 9.8, z: 6, r: 2.2 },
+  { x: -9.4, z: -8, r: 2.2 },
+  { x: 9.6, z: -19, r: 2.2 },
+  { x: 0, z: -20.5, r: 2.4 },
+];
+
+export function isInShade(x: number, z: number): boolean {
+  for (const s of SHADE_ZONES) {
+    if ((x - s.x) * (x - s.x) + (z - s.z) * (z - s.z) <= s.r * s.r) return true;
+  }
+  return false;
+}
+
 export const QUEST_DEFINITIONS: QuestDefinition[] = [
   {
     id: 'moo_ping',
