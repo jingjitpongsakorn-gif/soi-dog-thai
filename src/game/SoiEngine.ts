@@ -85,12 +85,22 @@ function detectSoftwareWebGL(): boolean {
   }
 }
 
+function detectTouchDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  return Boolean(
+    window.matchMedia?.('(pointer: coarse)').matches ||
+      'ontouchstart' in window ||
+      (navigator.maxTouchPoints ?? 0) > 0,
+  );
+}
+
 export class SoiEngine {
   private container: HTMLElement;
   private onHudUpdate: (snapshot: HudSnapshot) => void;
   private onAudioToggle?: (muted: boolean) => void;
 
   private isSoftwareGl: boolean;
+  private isTouchDevice: boolean;
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
@@ -133,6 +143,8 @@ export class SoiEngine {
   private virtualSprint = false;
   private virtualInteract = false;
   private isDraggingCamera = false;
+  private cameraPointerId: number | null = null;
+  private cameraPointerType = 'mouse';
   private lastPointerX = 0;
   private pointerMovedDist = 0;
 
@@ -167,6 +179,7 @@ export class SoiEngine {
     this.onAudioToggle = onAudioToggle;
     this.difficulty = initialDifficulty;
     this.isSoftwareGl = detectSoftwareWebGL();
+    this.isTouchDevice = detectTouchDevice();
     this.audio = new SoiAudio();
     this.sim = createInitialSimulation(initialPhase, 0, initialDifficulty);
 
@@ -185,13 +198,15 @@ export class SoiEngine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.16;
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    const maxDpr = this.isSoftwareGl ? 1 : this.isTouchDevice ? 1.5 : 2;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     this.renderer.setSize(width, height);
-    this.renderer.shadowMap.enabled = !this.isSoftwareGl;
+    this.renderer.shadowMap.enabled = !this.isSoftwareGl && !this.isTouchDevice;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
+    this.renderer.domElement.style.touchAction = 'none';
     this.renderer.domElement.setAttribute('data-testid', 'game-canvas');
     container.appendChild(this.renderer.domElement);
 
@@ -773,7 +788,7 @@ export class SoiEngine {
 
   /** Last Dog Standing: 7 bot dogs (player model, tinted, no shadows), sun ring, shade circles. */
   private buildBattleActors(): void {
-    const barBg = new THREE.MeshBasicMaterial({ color: 0x1c0d09, transparent: true, opacity: 0.75, depthWrite: false });
+    const barBg = new THREE.MeshBasicMaterial({ color: 0x1c0d09, transparent: true, opacity: 0.75, depthWrite: false, depthTest: false });
     const barGeo = new THREE.PlaneGeometry(1, 0.12);
     const fillGeo = new THREE.PlaneGeometry(1, 0.12);
     fillGeo.translate(0.5, 0, 0.001);
@@ -800,10 +815,14 @@ export class SoiEngine {
       const hpBar = new THREE.Group();
       const bg = new THREE.Mesh(barGeo, barBg);
       bg.scale.set(1.04, 1.5, 1);
+      // Both parts are transparent, drawn without depth test, with explicit order: background first, fill on top.
+      // (An opaque fill was drawn before the transparent background, which then covered it, so the bar looked frozen.)
+      bg.renderOrder = 20;
       const hpFill = new THREE.Mesh(
         fillGeo,
-        new THREE.MeshBasicMaterial({ color: 0xef4444, depthWrite: false }),
+        new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, depthWrite: false, depthTest: false }),
       );
+      hpFill.renderOrder = 21;
       hpFill.position.x = -0.5;
       hpBar.add(bg, hpFill);
       hpBar.visible = false;
@@ -844,6 +863,10 @@ export class SoiEngine {
   /** Breed fur tint + collar colour from the first equipped item. */
   private retintRig(rig: DogRig, loadout: Loadout): void {
     rig.furMaterial.color.setHex(BREEDS[loadout.breed].color);
+    rig.root.scale.copy(rig.breedScales[loadout.breed] ?? rig.breedScales[0]);
+    rig.breedStyleGroups.forEach((group, index) => {
+      group.visible = index === loadout.breed;
+    });
     const item = loadout.items[0];
     rig.collarMaterial.color.setHex(item !== undefined ? ITEMS[item].color : 0xdc2626);
   }
@@ -1209,12 +1232,14 @@ export class SoiEngine {
   private handleBlur = (): void => {
     this.keys.clear();
     this.isDraggingCamera = false;
+    this.cameraPointerId = null;
   };
 
   private handleVisibility = (): void => {
     if (document.hidden) {
       this.keys.clear();
       this.isDraggingCamera = false;
+      this.cameraPointerId = null;
       this.audio.pauseBgm();
     } else if (this.sim.phase === 'playing' || this.sim.phase === 'title') {
       this.audio.resumeBgm();
@@ -1240,30 +1265,48 @@ export class SoiEngine {
   private handlePointerDown = (e: PointerEvent): void => {
     if (this.sim.phase !== 'playing') return;
     this.audio.unlock();
-    if (e.button === 2) {
-      this.dashQueued = true;
-      return;
+    if (e.pointerType !== 'touch') {
+      if (e.button === 2) {
+        this.dashQueued = true;
+        return;
+      }
+      if (e.button !== 0) return;
+    } else {
+      if (this.cameraPointerId !== null || e.clientX < window.innerWidth * 0.5) return;
     }
-    if (e.button !== 0) return;
     this.isDraggingCamera = true;
+    this.cameraPointerId = e.pointerId;
+    this.cameraPointerType = e.pointerType;
     this.lastPointerX = e.clientX;
     this.pointerMovedDist = 0;
   };
 
   private handlePointerMove = (e: PointerEvent): void => {
     if (!this.isDraggingCamera || this.sim.phase !== 'playing') return;
+    if (this.cameraPointerId !== null && e.pointerId !== this.cameraPointerId) return;
     const dx = e.clientX - this.lastPointerX;
     this.lastPointerX = e.clientX;
     this.pointerMovedDist += Math.abs(dx);
-    this.cameraYaw -= dx * 0.0055;
+    const sensitivity = this.cameraPointerType === 'touch' ? 0.0075 : 0.0055;
+    this.cameraYaw -= dx * sensitivity;
   };
 
-  private handlePointerUp = (): void => {
+  private handlePointerUp = (e: PointerEvent): void => {
     if (!this.isDraggingCamera) return;
+    if (this.cameraPointerId !== null && e.pointerId !== this.cameraPointerId) return;
+    const wasTouch = this.cameraPointerType === 'touch';
     this.isDraggingCamera = false;
+    this.cameraPointerId = null;
     // Quick click without drag triggers Bark!
-    if (this.pointerMovedDist < 8 && this.sim.phase === 'playing') {
+    if (!wasTouch && this.pointerMovedDist < 8 && this.sim.phase === 'playing') {
       this.skill1Queued = true;
+    }
+  };
+
+  private handlePointerCancel = (e: PointerEvent): void => {
+    if (this.cameraPointerId !== null && e.pointerId === this.cameraPointerId) {
+      this.isDraggingCamera = false;
+      this.cameraPointerId = null;
     }
   };
 
@@ -1288,6 +1331,7 @@ export class SoiEngine {
     dom.addEventListener('contextmenu', this.handleContextMenu);
     window.addEventListener('pointermove', this.handlePointerMove);
     window.addEventListener('pointerup', this.handlePointerUp);
+    window.addEventListener('pointercancel', this.handlePointerCancel);
 
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => this.handleResize());
@@ -1922,6 +1966,7 @@ export class SoiEngine {
     dom.removeEventListener('contextmenu', this.handleContextMenu);
     window.removeEventListener('pointermove', this.handlePointerMove);
     window.removeEventListener('pointerup', this.handlePointerUp);
+    window.removeEventListener('pointercancel', this.handlePointerCancel);
 
     this.resizeObserver?.disconnect();
     this.textures.dispose();

@@ -76,6 +76,7 @@ export default function App({ onGameOver, beforeRankedStart }: AppProps = {}) {
   const ranked = uiMode === 'ranked';
   const ownedBreeds = useMemo(() => {
     const set = new Set<number>([0, ...inventory.breeds]);
+    if (!ranked) set.add(4);
     if (unlockAll && !ranked) [1, 2, 3].forEach((b) => set.add(b));
     return [...set].sort((a, b) => a - b);
   }, [inventory.breeds, unlockAll, ranked]);

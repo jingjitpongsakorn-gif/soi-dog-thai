@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { HudSkillSlot, HudSnapshot } from '../game/types';
+import { HowToPlayModal } from './StatusModal';
 
 interface GameHudProps {
   hud: HudSnapshot;
@@ -88,7 +89,7 @@ const SkillCard: React.FC<{ slot: HudSkillSlot; onUse: () => void }> = ({ slot, 
 );
 
 const PawHeartIcon: React.FC<{ filled: boolean }> = ({ filled }) => (
-  <svg viewBox="0 0 24 24" className="w-6 h-6 shrink-0" aria-hidden="true">
+  <svg viewBox="0 0 24 24" className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" aria-hidden="true">
     <path
       d="M12 20.5 C7.5 17.5, 4 14.3, 4 10.4 C4 7.7, 6.1 5.8, 8.6 5.8 C10.2 5.8, 11.4 6.6, 12 7.8 C12.6 6.6, 13.8 5.8, 15.4 5.8 C17.9 5.8, 20 7.7, 20 10.4 C20 14.3, 16.5 17.5, 12 20.5 Z"
       fill={filled ? '#fb7185' : 'rgba(28, 14, 10, 0.7)'}
@@ -108,6 +109,149 @@ const PawHeartIcon: React.FC<{ filled: boolean }> = ({ filled }) => (
   </svg>
 );
 
+const JOYSTICK_SIZE = 120;
+const JOYSTICK_MAX_RADIUS = 42;
+const JOYSTICK_DEAD_ZONE = 0.15;
+
+const VirtualJoystick: React.FC<{
+  active: boolean;
+  onMove: (x: number, z: number) => void;
+}> = ({ active, onMove }) => {
+  const baseRef = useRef<HTMLDivElement | null>(null);
+  const pointerIdRef = useRef<number | null>(null);
+  const [knob, setKnob] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [engaged, setEngaged] = useState(false);
+
+  useEffect(() => {
+    if (!active) {
+      pointerIdRef.current = null;
+      setKnob({ x: 0, y: 0 });
+      setEngaged(false);
+      onMove(0, 0);
+    }
+  }, [active, onMove]);
+
+  useEffect(() => {
+    return () => {
+      onMove(0, 0);
+    };
+  }, [onMove]);
+
+  const updateFromClient = (clientX: number, clientY: number) => {
+    const el = baseRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const cx = rect.left + rect.width * 0.5;
+    const cy = rect.top + rect.height * 0.5;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > JOYSTICK_MAX_RADIUS) {
+      const scale = JOYSTICK_MAX_RADIUS / dist;
+      dx *= scale;
+      dy *= scale;
+    }
+    setKnob({ x: dx, y: dy });
+
+    const norm = Math.min(1, dist / JOYSTICK_MAX_RADIUS);
+    if (norm < JOYSTICK_DEAD_ZONE || dist < 0.001) {
+      onMove(0, 0);
+      return;
+    }
+    const scaled = (norm - JOYSTICK_DEAD_ZONE) / (1 - JOYSTICK_DEAD_ZONE);
+    onMove((dx / dist) * scaled, (-dy / dist) * scaled);
+  };
+
+  const resetStick = (pointerId: number) => {
+    if (pointerIdRef.current !== pointerId) return;
+    pointerIdRef.current = null;
+    setKnob({ x: 0, y: 0 });
+    setEngaged(false);
+    onMove(0, 0);
+  };
+
+  return (
+    <div
+      ref={baseRef}
+      role="application"
+      aria-label="Virtual movement joystick"
+      data-testid="virtual-joystick"
+      onContextMenu={(e) => e.preventDefault()}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        if (pointerIdRef.current !== null) return;
+        pointerIdRef.current = e.pointerId;
+        setEngaged(true);
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // Synthetic pointer events in tests may not support capture
+        }
+        updateFromClient(e.clientX, e.clientY);
+      }}
+      onPointerMove={(e) => {
+        if (pointerIdRef.current !== e.pointerId) return;
+        e.stopPropagation();
+        updateFromClient(e.clientX, e.clientY);
+      }}
+      onPointerUp={(e) => {
+        e.stopPropagation();
+        resetStick(e.pointerId);
+      }}
+      onPointerCancel={(e) => {
+        e.stopPropagation();
+        resetStick(e.pointerId);
+      }}
+      onLostPointerCapture={(e) => {
+        resetStick(e.pointerId);
+      }}
+      className="touch-control pointer-events-auto relative rounded-full border-2 flex items-center justify-center shadow-[0_6px_22px_rgba(0,0,0,0.55)]"
+      style={{
+        width: JOYSTICK_SIZE,
+        height: JOYSTICK_SIZE,
+        backgroundColor: engaged ? 'rgba(38, 18, 12, 0.78)' : 'rgba(26, 13, 9, 0.62)',
+        borderColor: engaged ? 'rgba(253, 224, 71, 0.8)' : 'rgba(251, 146, 60, 0.48)',
+      }}
+    >
+      {/* Subtle crosshairs */}
+      <div className="absolute inset-3 rounded-full border border-[#fb923c]/20 pointer-events-none" />
+      <div
+        className="w-[50px] h-[50px] rounded-full border-2 pointer-events-none shadow-[0_3px_10px_rgba(0,0,0,0.6)] transition-colors"
+        style={{
+          transform: `translate3d(${knob.x}px, ${knob.y}px, 0)`,
+          backgroundColor: engaged ? '#fb923c' : 'rgba(251, 146, 60, 0.85)',
+          borderColor: '#fff7ed',
+        }}
+      />
+    </div>
+  );
+};
+
+const CooldownRing: React.FC<{ ratio: number; color: string }> = ({ ratio, color }) => {
+  const r = 28;
+  const circumference = 2 * Math.PI * r;
+  const clamped = Math.max(0, Math.min(1, ratio));
+  const offset = circumference * (1 - clamped);
+  return (
+    <svg viewBox="0 0 64 64" className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" aria-hidden="true">
+      <circle cx="32" cy="32" r={r} fill="none" stroke="rgba(255,247,237,0.14)" strokeWidth="4" />
+      {clamped > 0 && (
+        <circle
+          cx="32"
+          cy="32"
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+        />
+      )}
+    </svg>
+  );
+};
+
 export const GameHud: React.FC<GameHudProps> = ({
   hud,
   playerName,
@@ -125,13 +269,30 @@ export const GameHud: React.FC<GameHudProps> = ({
   onInteractChange,
 }) => {
   const [questDrawerOpen, setQuestDrawerOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [sprintHeld, setSprintHeld] = useState(false);
+  const [napHeld, setNapHeld] = useState(false);
+  const sprintPointerRef = useRef<number | null>(null);
+  const napPointerRef = useRef<number | null>(null);
 
+  const isPlaying = hud.phase === 'playing';
   const lowTime = hud.timeRemaining <= 25;
   const activeQuest = hud.activeQuest;
   const battle = hud.battle;
   const slot1 = hud.skillSlots[0] ?? null;
   const slot2 = hud.skillSlots[1] ?? null;
   const skillHandlers = [onBark, onSkill2];
+
+  useEffect(() => {
+    if (!isPlaying) {
+      sprintPointerRef.current = null;
+      napPointerRef.current = null;
+      setSprintHeld(false);
+      setNapHeld(false);
+      onSprintChange(false);
+      onInteractChange(false);
+    }
+  }, [isPlaying, onSprintChange, onInteractChange]);
 
   return (
     <div className="fixed inset-0 z-10 pointer-events-none select-none">
@@ -145,23 +306,23 @@ export const GameHud: React.FC<GameHudProps> = ({
         />
       )}
 
-      {/* TOP BAR: Responsive 2-row compact mobile layout, 3 perimeter clusters on desktop */}
-      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-2 p-2.5 sm:p-4">
+      {/* TOP BAR: Safe-area & top-center wallet pill clearance */}
+      <div className="hud-safe-top md:pt-4 md:px-4 flex flex-col md:flex-row md:items-start md:justify-between gap-1.5 md:gap-2">
         {/* Row 1 on mobile (Left + Right on desktop): Hearts/Score & Utility Controls */}
         <div className="flex items-start justify-between gap-2 md:contents">
-          {/* Top-Left: Vitality Paw Hearts, Stamina Bar, Score & Combo */}
+          {/* Top-Left: Vitality Paw Hearts, Stats, Score */}
           <div
-            className="rounded-lg px-3 py-2 sm:px-3.5 sm:py-2.5 border border-[#fb923c]/40 shadow-[0_4px_16px_rgba(0,0,0,0.45)] min-w-[148px] sm:min-w-[196px] md:order-1"
+            className="rounded-lg px-2.5 py-1.5 sm:px-3.5 sm:py-2.5 border border-[#fb923c]/40 shadow-[0_4px_16px_rgba(0,0,0,0.45)] min-w-[144px] sm:min-w-[190px] md:order-1"
             style={{ backgroundColor: 'rgba(26, 13, 9, 0.84)' }}
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1" aria-label={`Hearts: ${hud.hearts} of ${hud.maxHearts}`}>
+              <div className="flex items-center gap-0.5 sm:gap-1" aria-label={`Hearts: ${hud.hearts} of ${hud.maxHearts}`}>
                 {Array.from({ length: hud.maxHearts }).map((_, idx) => (
                   <PawHeartIcon key={idx} filled={idx < hud.hearts} />
                 ))}
               </div>
               <span
-                className="text-[11px] font-bold text-[#fde68a] truncate max-w-[84px]"
+                className="text-[11px] font-bold text-[#fde68a] truncate max-w-[78px] sm:max-w-[96px]"
                 data-testid="hud-player-name"
               >
                 {playerName}
@@ -183,11 +344,11 @@ export const GameHud: React.FC<GameHudProps> = ({
             </div>
 
             {/* Score, Combo & Quiet Inline Difficulty Label */}
-            <div className="mt-1.5 sm:mt-2 flex items-baseline justify-between gap-2">
-              <div className="flex items-baseline gap-2 md:block">
+            <div className="mt-1 sm:mt-2 flex items-baseline justify-between gap-2">
+              <div className="flex items-baseline gap-1.5 md:block">
                 <span className="text-[10px] font-semibold tracking-wider text-[#fdba74]">SCORE</span>
                 <span
-                  className="font-mono-num text-lg sm:text-2xl font-bold text-[#fff7ed] leading-none"
+                  className="font-mono-num text-base sm:text-2xl font-bold text-[#fff7ed] leading-none"
                   data-testid="hud-score"
                 >
                   {hud.score}
@@ -201,7 +362,7 @@ export const GameHud: React.FC<GameHudProps> = ({
               </div>
               <div className="flex flex-col items-end">
                 {hud.combo > 1 && (
-                  <span className="font-display font-extrabold text-sm text-[#fde047] hud-text-shadow leading-none">
+                  <span className="font-display font-extrabold text-xs sm:text-sm text-[#fde047] hud-text-shadow leading-none">
                     x{hud.combo}
                   </span>
                 )}
@@ -219,8 +380,24 @@ export const GameHud: React.FC<GameHudProps> = ({
             </div>
           </div>
 
-          {/* Top-Right: Compact Square Utility Buttons (Mute, Restart, Pause) */}
+          {/* Top-Right: Compact Square Utility Buttons (Help ?, Mute, Restart, Pause) */}
           <div className="flex items-center gap-1.5 pointer-events-auto shrink-0 md:order-3">
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label="วิธีเล่น"
+              title="วิธีเล่น (?)"
+              data-testid="hud-help-btn"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                setHelpOpen(true);
+              }}
+              className="w-10 h-10 rounded-lg border border-[#fb923c]/40 text-[#fef08a] hover:bg-[#4a2417] font-display font-extrabold text-base flex items-center justify-center cursor-pointer"
+              style={{ backgroundColor: 'rgba(26, 13, 9, 0.84)' }}
+            >
+              ?
+            </button>
+
             <button
               type="button"
               tabIndex={-1}
@@ -281,8 +458,8 @@ export const GameHud: React.FC<GameHudProps> = ({
           </div>
         </div>
 
-        {/* Row 2 on mobile / Top-Center on desktop: Sunset Countdown + Active Side Quest Tracker & Compass */}
-        <div className="flex flex-col items-center gap-1.5 w-full md:w-auto md:max-w-[440px] md:order-2">
+        {/* Row 2 on mobile / Top-Center on desktop (pushed below wallet toggle) */}
+        <div className="flex flex-col items-center gap-1.5 w-full md:w-auto md:max-w-[440px] md:order-2 md:mt-9">
           {battle && (
             <div
               className="w-full flex items-center justify-between gap-3 rounded-lg px-3 py-1.5 sm:px-3.5 sm:py-2 border border-[#fb923c]/45 shadow-[0_4px_16px_rgba(0,0,0,0.45)]"
@@ -431,18 +608,19 @@ export const GameHud: React.FC<GameHudProps> = ({
 
       {/* Live Event Banner (Quest Clear / Auntie Warning) */}
       {hud.bannerText && (
-        <div className="fixed top-24 left-1/2 -translate-x-1/2 px-5 py-2 rounded-lg border border-[#fde047]/65 text-center shadow-[0_6px_20px_rgba(0,0,0,0.55)]"
+        <div
+          className="fixed top-[12.5rem] md:top-32 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-lg border border-[#fde047]/65 text-center shadow-[0_6px_20px_rgba(0,0,0,0.55)] max-w-[calc(100vw-2rem)]"
           style={{ backgroundColor: 'rgba(34, 15, 9, 0.9)' }}
         >
-          <span className="font-display font-bold text-sm sm:text-base text-[#fef08a] tracking-wide whitespace-nowrap">
+          <span className="font-display font-bold text-xs sm:text-base text-[#fef08a] tracking-wide whitespace-nowrap">
             {hud.bannerText}
           </span>
         </div>
       )}
 
-      {(battle?.outsideRing || hud.stunned) && hud.phase === 'playing' && (
-        <div className="fixed top-36 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-lg border border-[#f87171] bg-[#450a0a]/90 text-center">
-          <span className="font-display font-bold text-sm text-[#fecaca] whitespace-nowrap">
+      {(battle?.outsideRing || hud.stunned) && isPlaying && (
+        <div className="fixed top-[15rem] md:top-44 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-lg border border-[#f87171] bg-[#450a0a]/90 text-center max-w-[calc(100vw-2rem)]">
+          <span className="font-display font-bold text-xs sm:text-sm text-[#fecaca] whitespace-nowrap">
             {hud.stunned ? 'ลมแดด! มึนอยู่… หาที่ร่ม (วงฟ้า)' : 'นอกวงแดด! กลับเข้าวงด่วน · Get back in the ring'}
           </span>
         </div>
@@ -450,9 +628,9 @@ export const GameHud: React.FC<GameHudProps> = ({
 
       {/* Contextual Action Prompt (7-Soi AC Nap / Spirit House) */}
       {hud.contextPrompt && (
-        <div className="fixed bottom-16 md:bottom-12 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5">
+        <div className="fixed bottom-44 md:bottom-20 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 max-w-[calc(100vw-2rem)]">
           <div
-            className="px-4 py-2 rounded-lg border border-[#38bdf8]/60 text-sm font-semibold text-[#e0f2fe] shadow-[0_4px_16px_rgba(0,0,0,0.5)] whitespace-nowrap"
+            className="px-3.5 py-1.5 rounded-lg border border-[#38bdf8]/60 text-xs sm:text-sm font-semibold text-[#e0f2fe] shadow-[0_4px_16px_rgba(0,0,0,0.5)] text-center"
             style={{ backgroundColor: 'rgba(14, 24, 34, 0.9)' }}
           >
             {hud.contextPrompt}
@@ -469,7 +647,7 @@ export const GameHud: React.FC<GameHudProps> = ({
       )}
 
       {/* Desktop Bottom-Center Arcade Skill Cooldown Bar (Sonic Bark & Soi Dash) */}
-      <div className="hidden md:flex fixed bottom-3 left-1/2 -translate-x-1/2 flex-col items-center gap-1.5">
+      <div className="desktop-only fixed bottom-3 left-1/2 -translate-x-1/2 flex-col items-center gap-1.5">
         <div className="flex items-center gap-2.5 pointer-events-auto">
           {hud.skillSlots.map((slot, idx) => (slot ? <SkillCard key={slot.key} slot={slot} onUse={skillHandlers[idx]} /> : null))}
 
@@ -523,127 +701,219 @@ export const GameHud: React.FC<GameHudProps> = ({
         </div>
       </div>
 
-      {/* Mobile / Touch Controls (Visible on narrow viewports < md) */}
-      <div className="md:hidden fixed bottom-4 inset-x-4 flex items-end justify-between pointer-events-auto">
-        {/* Compact Touch D-Pad */}
-        <div className="grid grid-cols-3 gap-1.5 w-36">
-          <div />
-          <button
-            type="button"
-            aria-label="Move forward"
-            onPointerDown={() => onVirtualMove(0, 1)}
-            onPointerUp={() => onVirtualMove(0, 0)}
-            onPointerLeave={() => onVirtualMove(0, 0)}
-            className="h-11 rounded-lg border border-[#fb923c]/50 text-[#fff7ed] font-bold text-base active:bg-[#fb923c] active:text-[#1c0f0a]"
-            style={{ backgroundColor: 'rgba(26, 13, 9, 0.84)' }}
-          >
-            ▲
-          </button>
-          <div />
-          <button
-            type="button"
-            aria-label="Move left"
-            onPointerDown={() => onVirtualMove(-1, 0)}
-            onPointerUp={() => onVirtualMove(0, 0)}
-            onPointerLeave={() => onVirtualMove(0, 0)}
-            className="h-11 rounded-lg border border-[#fb923c]/50 text-[#fff7ed] font-bold text-base active:bg-[#fb923c] active:text-[#1c0f0a]"
-            style={{ backgroundColor: 'rgba(26, 13, 9, 0.84)' }}
-          >
-            ◀
-          </button>
-          <button
-            type="button"
-            aria-label="Move backward"
-            onPointerDown={() => onVirtualMove(0, -1)}
-            onPointerUp={() => onVirtualMove(0, 0)}
-            onPointerLeave={() => onVirtualMove(0, 0)}
-            className="h-11 rounded-lg border border-[#fb923c]/50 text-[#fff7ed] font-bold text-base active:bg-[#fb923c] active:text-[#1c0f0a]"
-            style={{ backgroundColor: 'rgba(26, 13, 9, 0.84)' }}
-          >
-            ▼
-          </button>
-          <button
-            type="button"
-            aria-label="Move right"
-            onPointerDown={() => onVirtualMove(1, 0)}
-            onPointerUp={() => onVirtualMove(0, 0)}
-            onPointerLeave={() => onVirtualMove(0, 0)}
-            className="h-11 rounded-lg border border-[#fb923c]/50 text-[#fff7ed] font-bold text-base active:bg-[#fb923c] active:text-[#1c0f0a]"
-            style={{ backgroundColor: 'rgba(26, 13, 9, 0.84)' }}
-          >
-            ▶
-          </button>
-        </div>
+      {/* Mobile / Touch Controls: Analog Joystick (bottom-left) + Thumb-Arc Buttons (bottom-right) */}
+      <div className="touch-only hud-safe-bottom fixed items-end justify-between pointer-events-none">
+        {/* Bottom-Left: Analog Virtual Joystick */}
+        <VirtualJoystick active={isPlaying} onMove={onVirtualMove} />
 
-        {/* Touch Action Buttons with Live Skill Cooldowns */}
-        <div className="grid grid-cols-2 gap-1.5">
-          {[slot1, slot2].map((slot, idx) =>
-            slot ? (
-              <button
-                key={slot.key}
-                type="button"
-                aria-label={`Skill ${idx + 1}: ${slot.name}`}
-                data-testid={`touch-skill-${idx + 1}`}
-                onPointerDown={() => skillHandlers[idx]()}
-                className="h-12 px-3 rounded-lg border font-display font-bold text-xs"
-                style={
-                  slot.ready
-                    ? { backgroundColor: slot.color, borderColor: '#fff7ed', color: '#1c0f0a' }
-                    : { backgroundColor: '#331a10', borderColor: 'rgba(251,146,60,0.35)', color: '#fdba74' }
-                }
-              >
-                {slot.cooldown > 0 ? `${slot.name} ${slot.cooldown.toFixed(1)}s` : slot.name}
-              </button>
-            ) : (
-              <div key={`empty-${idx}`} />
-            ),
+        {/* Bottom-Right: Thumb-Arc Action Buttons (min 56x56 px, multi-touch safe) */}
+        <div
+          className="relative pointer-events-none shrink-0"
+          style={{ width: 212, height: battle ? 136 : 204 }}
+        >
+          {/* Skill 1 (Bottom-Right Primary Anchor, 66x66) */}
+          {slot1 && (
+            <button
+              type="button"
+              aria-label={`Skill 1: ${slot1.name}`}
+              data-testid="touch-skill-1"
+              onContextMenu={(e) => e.preventDefault()}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                skillHandlers[0]();
+              }}
+              className="touch-control pointer-events-auto absolute right-0 bottom-0 w-[66px] h-[66px] rounded-full border-2 flex flex-col items-center justify-center px-1 text-center shadow-[0_6px_18px_rgba(0,0,0,0.55)] active:scale-95 transition-transform"
+              style={
+                slot1.ready
+                  ? { backgroundColor: slot1.color, borderColor: '#fff7ed', color: '#1c0f0a' }
+                  : { backgroundColor: 'rgba(34, 16, 11, 0.92)', borderColor: 'rgba(251,146,60,0.4)', color: '#fed7aa' }
+              }
+            >
+              {slot1.cooldown > 0 && <CooldownRing ratio={slot1.cooldownRatio} color={slot1.color} />}
+              <span className="relative z-10 font-display font-extrabold text-[10px] leading-[1.1] line-clamp-2">
+                {slot1.name}
+              </span>
+              {slot1.cooldown > 0 && (
+                <span className="relative z-10 font-mono-num text-[10px] font-extrabold text-[#fef08a] leading-none mt-0.5">
+                  {slot1.cooldown.toFixed(1)}s
+                </span>
+              )}
+            </button>
           )}
+
+          {/* Skill 2 (Arc Left of Skill 1, 62x62) */}
+          {slot2 && (
+            <button
+              type="button"
+              aria-label={`Skill 2: ${slot2.name}`}
+              data-testid="touch-skill-2"
+              onContextMenu={(e) => e.preventDefault()}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                skillHandlers[1]();
+              }}
+              className="touch-control pointer-events-auto absolute right-[76px] bottom-[6px] w-[62px] h-[62px] rounded-full border-2 flex flex-col items-center justify-center px-1 text-center shadow-[0_6px_18px_rgba(0,0,0,0.55)] active:scale-95 transition-transform"
+              style={
+                slot2.ready
+                  ? { backgroundColor: slot2.color, borderColor: '#fff7ed', color: '#1c0f0a' }
+                  : { backgroundColor: 'rgba(34, 16, 11, 0.92)', borderColor: 'rgba(251,146,60,0.4)', color: '#fed7aa' }
+              }
+            >
+              {slot2.cooldown > 0 && <CooldownRing ratio={slot2.cooldownRatio} color={slot2.color} />}
+              <span className="relative z-10 font-display font-extrabold text-[10px] leading-[1.1] line-clamp-2">
+                {slot2.name}
+              </span>
+              {slot2.cooldown > 0 && (
+                <span className="relative z-10 font-mono-num text-[10px] font-extrabold text-[#fef08a] leading-none mt-0.5">
+                  {slot2.cooldown.toFixed(1)}s
+                </span>
+              )}
+            </button>
+          )}
+
+          {/* Dash (Arc Above Skill 1, 58x58) */}
           <button
             type="button"
             aria-label="Dash"
-            onPointerDown={() => onDash()}
-            className={`h-11 px-3.5 rounded-lg border font-display font-bold text-xs ${
+            data-testid="touch-dash"
+            onContextMenu={(e) => e.preventDefault()}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              onDash();
+            }}
+            className="touch-control pointer-events-auto absolute right-[4px] bottom-[76px] w-[58px] h-[58px] rounded-full border-2 flex flex-col items-center justify-center shadow-[0_6px_18px_rgba(0,0,0,0.55)] active:scale-95 transition-transform"
+            style={
               hud.dashCooldown > 0
-                ? 'border-[#38bdf8]/35 bg-[#122030] text-[#7dd3fc]'
-                : 'border-[#7dd3fc]/80 bg-[#0284c7] text-[#fff7ed]'
-            }`}
+                ? { backgroundColor: 'rgba(15, 28, 42, 0.92)', borderColor: 'rgba(56,189,248,0.35)', color: '#7dd3fc' }
+                : { backgroundColor: '#0284c7', borderColor: '#e0f2fe', color: '#fff7ed' }
+            }
           >
-            {hud.dashCooldown > 0 ? `Dash ${hud.dashCooldown.toFixed(1)}s` : 'Dash'}
+            {hud.dashCooldown > 0 && <CooldownRing ratio={hud.dashCooldownRatio} color="#38bdf8" />}
+            <span className="relative z-10 font-display font-extrabold text-[11px] leading-tight">Dash</span>
+            {hud.dashCooldown > 0 && (
+              <span className="relative z-10 font-mono-num text-[10px] font-bold leading-none mt-0.5">
+                {hud.dashCooldown.toFixed(1)}s
+              </span>
+            )}
           </button>
+
+          {/* Jump (Arc Upper-Left of Skill 1, 56x56) */}
           <button
             type="button"
             aria-label="Jump"
-            onPointerDown={() => onJump()}
-            className="h-11 px-3.5 rounded-lg border border-[#fb923c]/65 bg-[#ea580c] text-[#fff7ed] font-display font-bold text-xs"
+            data-testid="touch-jump"
+            onContextMenu={(e) => e.preventDefault()}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              onJump();
+            }}
+            className="touch-control pointer-events-auto absolute right-[76px] bottom-[78px] w-[56px] h-[56px] rounded-full border-2 border-[#fed7aa] bg-[#ea580c] text-[#fff7ed] flex flex-col items-center justify-center shadow-[0_6px_18px_rgba(0,0,0,0.55)] active:scale-95 transition-transform"
           >
-            Jump
+            <span className="font-display font-extrabold text-xs leading-tight">โดด</span>
+            <span className="text-[9px] font-bold opacity-85 leading-none">Jump</span>
           </button>
+
+          {/* Sprint Hold Button (Outer-Left of Thumb Arc, 56x56) */}
+          <button
+            type="button"
+            aria-label="Hold to Sprint"
+            data-testid="touch-sprint"
+            onContextMenu={(e) => e.preventDefault()}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              sprintPointerRef.current = e.pointerId;
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {
+                // ignore
+              }
+              setSprintHeld(true);
+              onSprintChange(true);
+            }}
+            onPointerUp={(e) => {
+              e.stopPropagation();
+              if (sprintPointerRef.current !== e.pointerId) return;
+              sprintPointerRef.current = null;
+              setSprintHeld(false);
+              onSprintChange(false);
+            }}
+            onPointerCancel={(e) => {
+              e.stopPropagation();
+              if (sprintPointerRef.current !== e.pointerId) return;
+              sprintPointerRef.current = null;
+              setSprintHeld(false);
+              onSprintChange(false);
+            }}
+            onLostPointerCapture={(e) => {
+              if (sprintPointerRef.current !== e.pointerId) return;
+              sprintPointerRef.current = null;
+              setSprintHeld(false);
+              onSprintChange(false);
+            }}
+            className="touch-control pointer-events-auto absolute right-[146px] bottom-[42px] w-[56px] h-[56px] rounded-full border-2 flex flex-col items-center justify-center shadow-[0_6px_18px_rgba(0,0,0,0.55)] transition-colors"
+            style={
+              sprintHeld
+                ? { backgroundColor: '#fde047', borderColor: '#fff7ed', color: '#1c0f0a' }
+                : { backgroundColor: 'rgba(26, 13, 9, 0.88)', borderColor: 'rgba(251, 146, 60, 0.6)', color: '#ffedd5' }
+            }
+          >
+            <span className="font-display font-extrabold text-xs leading-tight">วิ่ง</span>
+            <span className="text-[9px] font-bold opacity-85 leading-none">Sprint</span>
+          </button>
+
+          {/* Nap Hold Button (Solo only, above Dash, 56x56) */}
           {!battle && (
-          <button
-            type="button"
-            aria-label="Nap or Interact"
-            onPointerDown={() => onInteractChange(true)}
-            onPointerUp={() => onInteractChange(false)}
-            onPointerLeave={() => onInteractChange(false)}
-            className="h-11 px-3 rounded-lg border border-[#38bdf8]/55 text-[#e0f2fe] font-semibold text-xs"
-            style={{ backgroundColor: 'rgba(14, 24, 34, 0.88)' }}
-          >
-            Nap [F]
-          </button>
+            <button
+              type="button"
+              aria-label="Hold to Nap or Interact"
+              data-testid="touch-nap"
+              onContextMenu={(e) => e.preventDefault()}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                napPointerRef.current = e.pointerId;
+                try {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                } catch {
+                  // ignore
+                }
+                setNapHeld(true);
+                onInteractChange(true);
+              }}
+              onPointerUp={(e) => {
+                e.stopPropagation();
+                if (napPointerRef.current !== e.pointerId) return;
+                napPointerRef.current = null;
+                setNapHeld(false);
+                onInteractChange(false);
+              }}
+              onPointerCancel={(e) => {
+                e.stopPropagation();
+                if (napPointerRef.current !== e.pointerId) return;
+                napPointerRef.current = null;
+                setNapHeld(false);
+                onInteractChange(false);
+              }}
+              onLostPointerCapture={(e) => {
+                if (napPointerRef.current !== e.pointerId) return;
+                napPointerRef.current = null;
+                setNapHeld(false);
+                onInteractChange(false);
+              }}
+              className="touch-control pointer-events-auto absolute right-[10px] bottom-[144px] w-[56px] h-[56px] rounded-full border-2 flex flex-col items-center justify-center shadow-[0_6px_18px_rgba(0,0,0,0.55)] transition-colors"
+              style={
+                napHeld
+                  ? { backgroundColor: '#38bdf8', borderColor: '#fff7ed', color: '#082f49' }
+                  : { backgroundColor: 'rgba(14, 24, 34, 0.9)', borderColor: 'rgba(56, 189, 248, 0.65)', color: '#e0f2fe' }
+              }
+            >
+              <span className="font-display font-extrabold text-xs leading-tight">งีบ</span>
+              <span className="text-[9px] font-bold opacity-85 leading-none">Nap</span>
+            </button>
           )}
-          <button
-            type="button"
-            aria-label="Sprint"
-            onPointerDown={() => onSprintChange(true)}
-            onPointerUp={() => onSprintChange(false)}
-            onPointerLeave={() => onSprintChange(false)}
-            className="col-span-2 h-9 px-3 rounded-lg border border-[#fb923c]/45 text-[#ffedd5] font-semibold text-xs"
-            style={{ backgroundColor: 'rgba(26, 13, 9, 0.86)' }}
-          >
-            Hold Sprint
-          </button>
         </div>
       </div>
+
+      <HowToPlayModal open={helpOpen} onClose={() => setHelpOpen(false)} />
     </div>
   );
 };

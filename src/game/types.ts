@@ -191,6 +191,8 @@ export interface PlayerState {
   heatGainMul: number;
   skillCooldowns: Record<SkillId, number>;
   lastHitBy: string | null;
+  shieldCharges: number;
+  dodgeChance: number;
 }
 
 /** Anything skills can hit: the player and bot dogs. */
@@ -211,6 +213,8 @@ export interface Combatant {
   invulnTimer: number;
   heatGainMul: number;
   lastHitBy: string | null;
+  shieldCharges: number;
+  dodgeChance: number;
 }
 
 export type BotBrain = 'seek' | 'attack' | 'cool';

@@ -73,6 +73,16 @@ export function applySkillHit(
   sourceId: string,
 ): number {
   if (target.invulnTimer > 0 || target.hp <= 0) return 0;
+  if (target.dodgeChance > 0 && Math.random() < target.dodgeChance) {
+    target.invulnTimer = Math.max(target.invulnTimer, 0.55);
+    return 0;
+  }
+  if (target.shieldCharges > 0) {
+    target.shieldCharges -= 1;
+    target.invulnTimer = Math.max(target.invulnTimer, 0.8);
+    target.lastHitBy = sourceId;
+    return 0;
+  }
   const dx = target.x - fromX;
   const dz = target.z - fromZ;
   const d = Math.hypot(dx, dz);

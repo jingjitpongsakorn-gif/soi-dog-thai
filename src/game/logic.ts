@@ -172,6 +172,8 @@ export function createInitialSimulation(
       heatGainMul: loadout ? loadout.heatGainMul : 1,
       skillCooldowns: emptyCooldowns(),
       lastHitBy: null,
+      shieldCharges: loadout?.breed === 4 ? 1 : 0,
+      dodgeChance: loadout?.dodgeChance ?? 0,
     },
     pickups: createInitialPickups(),
     tukTuks: createInitialTukTuks(difficulty),
@@ -489,6 +491,22 @@ export function damagePlayer(
 ): boolean {
   const p = state.player;
   if (p.invulnTimer > 0 || state.phase !== 'playing') return false;
+
+  if (p.dodgeChance > 0 && Math.random() < p.dodgeChance) {
+    p.invulnTimer = 0.55;
+    state.bannerText = 'เจ้าลมหลบการโจมตี!';
+    state.bannerTimer = 0.8;
+    return false;
+  }
+
+  if (p.shieldCharges > 0) {
+    p.shieldCharges -= 1;
+    p.invulnTimer = 1.0;
+    p.hurtFlashTimer = 0.2;
+    state.bannerText = `โล่โกลเด้นรับความเสียหาย · เหลือ ${p.shieldCharges}`;
+    state.bannerTimer = 1.2;
+    return true;
+  }
 
   const dmg = damageOverride ?? DIFFICULTY_CONFIGS[state.difficulty].damagePerHit;
   p.hp = Math.max(0, p.hp - dmg * (p.maxHp / p.maxHearts));

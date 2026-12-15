@@ -57,7 +57,7 @@ export function battleScore(aliveTime: number, kills: number, won: boolean): num
 }
 
 function makeBot(index: number, rng: { rngState: number }): BotDog {
-  const breed = Math.floor(nextRandom(rng) * 4) as BreedId;
+  const breed = Math.floor(nextRandom(rng) * 5) as BreedId;
   const items: ItemId[] = [];
   if (nextRandom(rng) < 0.75) items.push((11 + Math.floor(nextRandom(rng) * 3)) as ItemId);
   if (nextRandom(rng) < 0.3) items.push(nextRandom(rng) < 0.5 ? 10 : 14);
@@ -86,6 +86,8 @@ function makeBot(index: number, rng: { rngState: number }): BotDog {
     invulnTimer: 0,
     heatGainMul: loadout.heatGainMul,
     lastHitBy: null,
+    shieldCharges: breed === 4 ? 1 : 0,
+    dodgeChance: loadout.dodgeChance,
     stamina: 100,
     skillCooldowns: emptyCooldowns(),
     dashActiveTimer: 0,

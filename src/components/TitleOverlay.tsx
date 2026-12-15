@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { MAX_PLAYER_NAME_LENGTH } from '../game/scoreboard';
 import type { DifficultyLevel } from '../game/types';
 import { DIFFICULTY_CONFIGS } from '../game/worldData';
@@ -15,6 +15,7 @@ import {
   type ItemId,
   type Loadout,
 } from '../game/stats';
+import { HOW_TO_PLAY_STORAGE_KEY, HowToPlayModal } from './StatusModal';
 
 type UiMode = 'solo' | 'battle' | 'ranked';
 
@@ -82,19 +83,41 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
   const activeConfig = DIFFICULTY_CONFIGS[difficulty];
   const legal = isRankedLegal(loadout);
   const slots = equippedSkills(loadout);
+  const [helpOpen, setHelpOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      const autostart = new URLSearchParams(window.location.search).get('autostart') === '1';
+      if (autostart) return;
+      if (!window.localStorage.getItem(HOW_TO_PLAY_STORAGE_KEY)) {
+        setHelpOpen(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleCloseHelp = () => {
+    setHelpOpen(false);
+    try {
+      window.localStorage.setItem(HOW_TO_PLAY_STORAGE_KEY, '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   return (
     <div
-      className="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-4 sm:p-8 md:p-12"
+      className="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between pt-[calc(env(safe-area-inset-top,0px)+2.75rem)] pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] px-3 sm:p-8 md:p-12"
       role="region"
       aria-label="Title screen"
     >
       {/* Left/Upper-Left negative-space composition leaving center-right Somchai & Giant Swing clear */}
-      <div className="max-w-lg pointer-events-auto mt-0.5 sm:mt-2 max-h-[calc(100vh-3rem)] overflow-y-auto pb-2">
+      <div className="max-w-lg w-full pointer-events-auto flex flex-col flex-1 min-h-0">
         {/* Custom Inline SVG Thai Archway & Sunset Dog Emblem Lockup */}
         <svg
           viewBox="0 0 460 148"
-          className="w-72 sm:w-[410px] h-auto drop-shadow-[0_6px_18px_rgba(18,7,4,0.78)]"
+          className="w-56 sm:w-[390px] h-auto shrink-0 drop-shadow-[0_6px_18px_rgba(18,7,4,0.78)]"
           role="img"
           aria-label="Soi Sunset: Thai Street Dog"
         >
@@ -155,9 +178,9 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
           <polygon points="424,122 416,117 416,127" fill="#fde047" />
         </svg>
 
-        {/* Compact Setup Card: Dog Name Input + Difficulty Mode Selector */}
+        {/* Scrollable Loadout Card */}
         <div
-          className="mt-2 max-w-md rounded-lg p-3 border border-[#fb923c]/40 shadow-[0_8px_24px_rgba(0,0,0,0.48)]"
+          className="mt-1.5 sm:mt-2 max-w-md flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y rounded-lg p-3 border border-[#fb923c]/40 shadow-[0_8px_24px_rgba(0,0,0,0.48)]"
           style={{ backgroundColor: 'rgba(26, 13, 9, 0.86)' }}
         >
           {/* Player / Dog Name Input */}
@@ -182,7 +205,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
                   onStart();
                 }
               }}
-              className="flex-1 min-w-0 px-3 py-1.5 rounded-md border border-[#fb923c]/40 bg-[#1a0c08] text-sm font-semibold text-[#fff7ed] placeholder:text-[#fdba74]/45 focus:outline-none focus:border-[#fde047]"
+              className="flex-1 min-w-0 min-h-[40px] px-3 py-1.5 rounded-md border border-[#fb923c]/40 bg-[#1a0c08] text-sm font-semibold text-[#fff7ed] placeholder:text-[#fdba74]/45 focus:outline-none focus:border-[#fde047]"
             />
           </div>
 
@@ -200,7 +223,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
                     e.currentTarget.blur();
                     onSelectMode(m);
                   }}
-                  className={`px-2 py-1.5 rounded-md border text-center cursor-pointer ${
+                  className={`min-h-[46px] px-2 py-1.5 rounded-md border text-center cursor-pointer ${
                     selected
                       ? 'bg-[#fde047] border-[#fef08a] text-[#1c0f0a] font-bold'
                       : 'bg-[#2c150e] border-[#fb923c]/25 text-[#fed7aa] hover:bg-[#3f1e14] font-semibold'
@@ -219,7 +242,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
 
           {/* Breed select */}
           <div className="text-[11px] font-bold uppercase tracking-wider text-[#fdba74] mb-1">สายพันธุ์ · Breed</div>
-          <div className="grid grid-cols-4 gap-1.5 mb-2" role="group" aria-label="Breed">
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 mb-2.5" role="group" aria-label="Breed">
             {BREED_IDS.map((b) => {
               const owned = ownedBreeds.includes(b);
               const selected = breed === b;
@@ -235,7 +258,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
                     e.currentTarget.blur();
                     onSelectBreed(b);
                   }}
-                  className={`relative px-1 py-1.5 rounded-md border text-center ${
+                  className={`relative min-h-[52px] px-1.5 py-2 rounded-md border text-center ${
                     selected
                       ? 'bg-[#fb923c] border-[#fef08a] text-[#1c0f0a] font-bold'
                       : owned
@@ -244,7 +267,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
                   }`}
                 >
                   <span
-                    className="mx-auto mb-0.5 block w-3.5 h-3.5 rounded-full border border-black/40"
+                    className="mx-auto mb-1 block w-3.5 h-3.5 rounded-full border border-black/40"
                     style={{ backgroundColor: `#${def.color.toString(16).padStart(6, '0')}` }}
                   />
                   <span className="block text-[11px] font-bold leading-tight truncate">{def.name}</span>
@@ -273,16 +296,16 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
               }}
             />
           </div>
-          <div className="grid grid-cols-2 gap-1.5 mb-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
             {itemSlots.map((val, slot) => (
               <select
                 key={slot}
                 aria-label={`Item slot ${slot + 1}`}
                 value={val ?? ''}
                 onChange={(e) => onSetItem(slot, e.target.value === '' ? null : Number(e.target.value))}
-                className="w-full px-2 py-1.5 rounded-md border border-[#fb923c]/40 bg-[#1a0c08] text-xs font-semibold text-[#fff7ed]"
+                className="w-full min-h-[44px] px-2.5 py-2 rounded-md border border-[#fb923c]/40 bg-[#1a0c08] text-xs sm:text-sm font-semibold text-[#fff7ed]"
               >
-                <option value="">— ว่าง / empty —</option>
+                <option value="">— ช่อง {slot + 1}: ว่าง / empty —</option>
                 {ITEM_IDS.map((id: ItemId) => (
                   <option key={id} value={id} disabled={!ownedItems.includes(id)}>
                     {ITEMS[id].name} (พลัง {ITEMS[id].power}){ownedItems.includes(id) ? '' : ' · ล็อก'}
@@ -330,7 +353,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
                     e.currentTarget.blur();
                     onSelectDifficulty(level);
                   }}
-                  className={`px-2 py-1.5 rounded-md border text-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fef08a] ${
+                  className={`min-h-[46px] px-2 py-1.5 rounded-md border text-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fef08a] ${
                     selected
                       ? level === 'hard'
                         ? 'bg-[#dc2626] border-[#fca5a5] text-[#fff7ed] font-bold shadow-[0_2px_10px_rgba(220,38,38,0.45)]'
@@ -365,7 +388,8 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
           )}
         </div>
 
-        <div className="mt-3.5 flex flex-wrap items-center gap-3">
+        {/* Pinned Bottom Action Bar (Always reachable on phones) */}
+        <div className="shrink-0 pt-2.5 max-w-md flex flex-wrap items-center gap-2 sm:gap-3">
           <button
             type="button"
             data-start="true"
@@ -374,9 +398,9 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
               e.currentTarget.blur();
               onStart();
             }}
-            className="disabled:opacity-50 disabled:cursor-not-allowed px-7 py-3 rounded-lg bg-[#fb923c] hover:bg-[#fdba74] active:scale-95 text-[#1c0f0a] font-display font-extrabold text-lg tracking-wide shadow-[0_5px_0_#9a3412,0_12px_24px_rgba(0,0,0,0.5)] transition-transform duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fef08a]"
+            className="flex-1 sm:flex-initial min-h-[48px] disabled:opacity-50 disabled:cursor-not-allowed px-6 sm:px-7 py-2.5 rounded-lg bg-[#fb923c] hover:bg-[#fdba74] active:scale-95 text-[#1c0f0a] font-display font-extrabold text-base sm:text-lg tracking-wide shadow-[0_5px_0_#9a3412,0_12px_24px_rgba(0,0,0,0.5)] transition-transform duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fef08a]"
           >
-            {startBusy ? 'Entering…' : mode === 'solo' ? 'Play Now' : mode === 'battle' ? 'Battle!' : 'Enter Ranked'}
+            {startBusy ? 'กำลังเข้า…' : mode === 'solo' ? 'เล่นเลย · Play' : mode === 'battle' ? 'ลุย Battle!' : 'เข้าแรงก์'}
           </button>
 
           <button
@@ -386,11 +410,37 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
               e.currentTarget.blur();
               onOpenScoreboard();
             }}
-            className="px-4 py-3 rounded-lg border border-[#fb923c]/45 text-[#ffedd5] hover:bg-[#422015] font-display font-bold text-sm tracking-wide cursor-pointer whitespace-nowrap shrink-0"
+            className="min-h-[48px] px-3.5 sm:px-4 py-2.5 rounded-lg border border-[#fb923c]/45 text-[#ffedd5] hover:bg-[#422015] font-display font-bold text-sm tracking-wide cursor-pointer whitespace-nowrap shrink-0"
             style={{ backgroundColor: 'rgba(26, 13, 9, 0.86)' }}
           >
-            Scoreboard · อันดับ
+            อันดับ
           </button>
+
+          <button
+            type="button"
+            aria-label="วิธีเล่น"
+            title="วิธีเล่น"
+            data-testid="title-help-btn"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              setHelpOpen(true);
+            }}
+            className="min-h-[48px] min-w-[48px] px-3 py-2.5 rounded-lg border border-[#fb923c]/45 text-[#fef08a] hover:bg-[#422015] font-display font-extrabold text-base cursor-pointer shrink-0"
+            style={{ backgroundColor: 'rgba(26, 13, 9, 0.86)' }}
+          >
+            ?
+          </button>
+
+          <div
+            className={`px-2.5 py-1.5 rounded-lg border font-mono-num text-xs font-bold shrink-0 ${
+              legal
+                ? 'border-[#86efac]/40 text-[#86efac]'
+                : 'border-[#f87171]/60 text-[#f87171]'
+            }`}
+            style={{ backgroundColor: 'rgba(26, 13, 9, 0.86)' }}
+          >
+            {loadout.power}/{MAX_RANKED_POWER}
+          </div>
 
           {startBlockedReason && (
             <span className="basis-full text-xs font-semibold text-[#fca5a5]" data-testid="start-blocked">
@@ -400,13 +450,13 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
 
           {bestScore > 0 && mode === 'solo' && (
             <div
-              className="rounded-lg px-3 py-1.5 border border-[#fb923c]/35"
+              className="rounded-lg px-3 py-1 border border-[#fb923c]/35"
               style={{ backgroundColor: 'rgba(26, 13, 9, 0.8)' }}
             >
               <span className="block text-[9px] font-semibold uppercase tracking-wider text-[#fdba74]">
                 {activeConfig.label} Best
               </span>
-              <span className="font-mono-num text-lg font-bold text-[#fff7ed] leading-none">
+              <span className="font-mono-num text-base font-bold text-[#fff7ed] leading-none">
                 {bestScore}
               </span>
             </div>
@@ -414,10 +464,12 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
         </div>
       </div>
 
-      {/* Single flat, borderless inline control hint in the bottom safe margin */}
-      <div className="text-center text-xs sm:text-sm font-semibold text-[#fff7ed] hud-text-stroke tracking-wide">
+      {/* Single flat, borderless inline control hint on desktop */}
+      <div className="desktop-only justify-center text-center text-xs sm:text-sm font-semibold text-[#fff7ed] hud-text-stroke tracking-wide">
         WASD Move · Space Jump · Shift Sprint · Q / Click Skill 1 · E Skill 2 · C / R-Click Dash · F Nap · Drag Look
       </div>
+
+      <HowToPlayModal open={helpOpen} onClose={handleCloseHelp} />
     </div>
   );
 };

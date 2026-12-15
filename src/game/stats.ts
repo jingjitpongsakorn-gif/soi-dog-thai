@@ -1,7 +1,7 @@
 // Shared game IDs and loadout math. Contract and web3 tracks use the same ids (see plan "Shared IDs").
 
 export type SkillId = 'dash' | 'bark' | 'fire_breath' | 'frost_howl' | 'mud_roll';
-export type BreedId = 0 | 1 | 2 | 3;
+export type BreedId = 0 | 1 | 2 | 3 | 4;
 export type ItemId = 10 | 11 | 12 | 13 | 14;
 
 export const BONE_ID = 20;
@@ -50,8 +50,9 @@ export interface SkillDef {
 export const BREEDS: Record<BreedId, BreedDef> = {
   0: { key: 'mutt', name: 'ไอ้ด่าง', nameEn: 'Mutt', spd: 5, end: 5, pwr: 5, perk: 'สมดุล · Balanced', color: 0xf5c896 },
   1: { key: 'wind', name: 'เจ้าลม', nameEn: 'Wind', spd: 8, end: 4, pwr: 3, perk: 'Dash คูลดาวน์ −20%', color: 0xe5e7eb },
-  2: { key: 'bangkaew', name: 'บางแก้วโล่', nameEn: 'Bangkaew', spd: 3, end: 8, pwr: 4, perk: 'ร้อนช้าลง 20%', color: 0x9ca3af },
+  2: { key: 'bangkaew', name: 'บางแก้วโล่', nameEn: 'Bangkaew', spd: 3, end: 8, pwr: 4, perk: 'พลังโจมตี +15%', color: 0x9ca3af },
   3: { key: 'firedog', name: 'หมาไฟ', nameEn: 'Fire Dog', spd: 4, end: 3, pwr: 8, perk: 'พ่นไฟแรง +25%', color: 0xc2410c },
+  4: { key: 'golden', name: 'โกลเด้น', nameEn: 'Golden Retriever', spd: 5, end: 6, pwr: 4, perk: 'โล่รับความเสียหาย 1 ครั้ง', color: 0xd99b3d },
 };
 
 export const ITEMS: Record<ItemId, ItemDef> = {
@@ -62,7 +63,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   14: { key: 'gold_bell', name: 'กระดิ่งทอง', nameEn: 'Gold Bell', power: 2, mods: { pwr: 2, end: -1 }, color: 0xfbbf24 },
 };
 
-export const BREED_IDS: BreedId[] = [0, 1, 2, 3];
+export const BREED_IDS: BreedId[] = [0, 1, 2, 3, 4];
 export const ITEM_IDS: ItemId[] = [10, 11, 12, 13, 14];
 
 export const SKILLS: Record<SkillId, SkillDef> = {
@@ -91,12 +92,14 @@ export interface Loadout {
   dashCdMul: number;
   /** Breed perk: firedog fire breath x1.25. */
   fireMul: number;
+  /** Breed perk: chance to evade an incoming hit. */
+  dodgeChance: number;
   /** Damage multiplier from PWR (mutt = 1). */
   damageMul: number;
 }
 
 export function isBreedId(n: number): n is BreedId {
-  return n === 0 || n === 1 || n === 2 || n === 3;
+  return n === 0 || n === 1 || n === 2 || n === 3 || n === 4;
 }
 
 export function isItemId(n: number): n is ItemId {
@@ -115,7 +118,7 @@ export function computeLoadout(breed: number, items: number[]): Loadout {
   let end = b.end;
   let pwr = b.pwr;
   let power = 0;
-  let heatGainMul = breedId === 2 ? 0.8 : 1;
+  let heatGainMul = 1;
   const skills: SkillId[] = ['dash', 'bark'];
 
   for (const id of itemIds) {
@@ -142,7 +145,8 @@ export function computeLoadout(breed: number, items: number[]): Loadout {
     skillCdMul: 1 - pwr * 0.03,
     dashCdMul: breedId === 1 ? 0.8 : 1,
     fireMul: breedId === 3 ? 1.25 : 1,
-    damageMul: 1 + (pwr - 5) * 0.06,
+    dodgeChance: breedId === 1 ? 0.15 : 0,
+    damageMul: (1 + (pwr - 5) * 0.06) * (breedId === 2 ? 1.15 : 1),
   };
 }
 

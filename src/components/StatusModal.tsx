@@ -234,3 +234,99 @@ export const StatusModal: React.FC<StatusModalProps> = ({
     </div>
   );
 };
+
+export const HOW_TO_PLAY_STORAGE_KEY = 'soi_sunset_howto_seen_v1';
+
+interface HowToPlayModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ open, onClose }) => {
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center p-4"
+      style={{ backgroundColor: 'rgba(18, 8, 5, 0.8)' }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="วิธีเล่น Soi Sunset"
+      data-testid="howto-modal"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain rounded-xl p-5 border border-[#fb923c]/55 shadow-[0_20px_50px_rgba(0,0,0,0.72)] text-[#fff7ed]"
+        style={{ backgroundColor: '#21110c' }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#fb923c]/25">
+          <div>
+            <h2 className="font-display font-extrabold text-xl sm:text-2xl text-[#fef08a]">
+              วิธีเล่น · How to Play
+            </h2>
+            <p className="text-xs text-[#fdba74]">เอาตัวรอดในซอยร้อนระอุให้ถึงคนสุดท้าย</p>
+          </div>
+          <button
+            type="button"
+            aria-label="ปิดหน้าวิธีเล่น"
+            onClick={onClose}
+            className="w-9 h-9 rounded-lg border border-[#fb923c]/40 bg-[#321a12] hover:bg-[#4a2417] text-[#fed7aa] font-bold text-base cursor-pointer shrink-0"
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* Heat & Shade rule */}
+        <div className="mt-3 rounded-lg p-3 border border-[#38bdf8]/45 bg-[#0c2333]/80">
+          <div className="font-display font-bold text-sm text-[#7dd3fc]">
+            ❄ กฎความร้อนและที่ร่ม (สำคัญ!)
+          </div>
+          <p className="mt-1 text-xs sm:text-sm text-[#e0f2fe] leading-relaxed">
+            ยืนใน <span className="font-bold text-[#38bdf8]">วงกลมสีฟ้า (ที่ร่ม)</span> เพื่อลดความร้อน · ถ้าความร้อนถึง{' '}
+            <span className="font-bold text-[#fca5a5]">100</span> จะเป็น <span className="font-bold text-[#fca5a5]">ลมแดด</span> มึน 2 วิ และเสีย HP!
+          </p>
+        </div>
+
+        {/* Controls grid */}
+        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="rounded-lg p-3 border border-[#fb923c]/30 bg-[#2d1710]">
+            <div className="font-display font-bold text-xs uppercase tracking-wider text-[#fde047] mb-1.5">
+              คีย์บอร์ด (Desktop)
+            </div>
+            <ul className="space-y-1 text-xs text-[#ffedd5] leading-snug">
+              <li><span className="font-mono-num font-bold text-[#fdba74]">WASD / ลูกศร</span> · เดิน</li>
+              <li><span className="font-mono-num font-bold text-[#fdba74]">Shift</span> · วิ่งเร็ว (Sprint)</li>
+              <li><span className="font-mono-num font-bold text-[#fdba74]">Q / E</span> · ใช้สกิล 1 / 2</li>
+              <li><span className="font-mono-num font-bold text-[#fdba74]">C</span> · พุ่งหลบ (Dash)</li>
+              <li><span className="font-mono-num font-bold text-[#fdba74]">Space</span> · กระโดด</li>
+              <li><span className="font-mono-num font-bold text-[#fdba74]">F</span> · งีบลดร้อน (เฉพาะ Solo)</li>
+              <li><span className="font-mono-num font-bold text-[#fdba74]">ลากเมาส์</span> · หมุนกล้อง</li>
+            </ul>
+          </div>
+
+          <div className="rounded-lg p-3 border border-[#fb923c]/30 bg-[#2d1710]">
+            <div className="font-display font-bold text-xs uppercase tracking-wider text-[#fde047] mb-1.5">
+              มือถือ (Mobile Touch)
+            </div>
+            <ul className="space-y-1 text-xs text-[#ffedd5] leading-snug">
+              <li><span className="font-bold text-[#fdba74]">จอยซ้ายล่าง</span> · เดินทุกทิศทาง</li>
+              <li><span className="font-bold text-[#fdba74]">ปุ่มขวาล่าง</span> · สกิล 1 / 2, พุ่ง, โดด</li>
+              <li><span className="font-bold text-[#fdba74]">กดค้าง วิ่ง / งีบ</span> · วิ่งเร็ว / งีบ (Solo)</li>
+              <li><span className="font-bold text-[#fdba74]">ลากนิ้วฝั่งขวา</span> · หมุนมุมกล้อง</li>
+            </ul>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          data-testid="howto-close-btn"
+          onClick={onClose}
+          className="mt-4 w-full min-h-[46px] px-5 py-2.5 rounded-lg bg-[#fb923c] hover:bg-[#fdba74] active:scale-[0.99] text-[#1c0f0a] font-display font-extrabold text-base cursor-pointer shadow-[0_4px_0_#9a3412]"
+        >
+          เข้าใจแล้ว · ลุยเลย!
+        </button>
+      </div>
+    </div>
+  );
+};

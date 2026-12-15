@@ -1,6 +1,6 @@
 {
   "name": "Wind (เจ้าลม)",
-  "description": "Breed. SPD 8 / END 4 / PWR 3. Dash cooldown -20%.",
+  "description": "Breed. SPD 8 / END 4 / PWR 3. Dash cooldown -20%, dodges 15% of hits.",
   "image": "https://soi-sunset.pages.dev/1.png",
   "external_url": "https://soi-sunset.pages.dev",
   "attributes": [

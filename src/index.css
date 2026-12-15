@@ -12,13 +12,67 @@
   #root {
     width: 100%;
     height: 100%;
+    height: 100dvh;
     margin: 0;
     padding: 0;
     overflow: hidden;
+    overscroll-behavior: none;
     font-family: var(--font-sans);
     background-color: #1c0f0a;
     color: #fff6eb;
     -webkit-font-smoothing: antialiased;
+  }
+}
+
+.touch-control {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+[data-testid="game-canvas"] {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-only {
+  display: none;
+}
+
+.desktop-only {
+  display: flex;
+}
+
+@media (max-width: 767px), (max-height: 500px), (pointer: coarse) {
+  .touch-only {
+    display: flex;
+  }
+  .desktop-only {
+    display: none;
+  }
+}
+
+.hud-safe-top {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 2.5rem);
+  padding-left: calc(env(safe-area-inset-left, 0px) + 0.625rem);
+  padding-right: calc(env(safe-area-inset-right, 0px) + 0.625rem);
+}
+
+.hud-safe-bottom {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
+  left: calc(env(safe-area-inset-left, 0px) + 0.75rem);
+  right: calc(env(safe-area-inset-right, 0px) + 0.75rem);
+}
+
+@media (max-height: 480px) {
+  .hud-safe-top {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 2.25rem);
+  }
+  .hud-safe-bottom {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 0.45rem);
   }
 }
 

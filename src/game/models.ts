@@ -18,6 +18,9 @@ export interface DogRig {
   furMaterial: THREE.MeshStandardMaterial;
   /** Scarf / collar material (tinted by equipped collar). */
   collarMaterial: THREE.MeshStandardMaterial;
+  /** Breed-specific silhouette details, toggled with the selected loadout. */
+  breedStyleGroups: THREE.Group[];
+  breedScales: THREE.Vector3[];
 }
 
 export function createContactShadow(
@@ -259,9 +262,119 @@ export function createDogModel(textures: ProceduralTexturePack): DogRig {
     paw.position.set(0, -0.35, 0.03);
     legPivot.add(paw);
 
+    // Three little toe pads make the paws read clearly at the game's camera distance.
+    const toeGeo = new THREE.SphereGeometry(0.027, 8, 7);
+    for (const toeX of [-0.036, 0, 0.036]) {
+      const toe = new THREE.Mesh(toeGeo, furBelly);
+      toe.scale.set(1, 0.72, 1.2);
+      toe.position.set(toeX, -0.355, 0.078);
+      legPivot.add(toe);
+    }
+
     bodyGroup.add(legPivot);
     return legPivot;
   });
+
+  // Four optional coat styles share the same rig so breed changes preserve animation.
+  const breedStyleGroups = Array.from({ length: 5 }, (_, i) => {
+    const group = new THREE.Group();
+    group.name = `breed-style-${i}`;
+    group.visible = i === 0;
+    bodyGroup.add(group);
+    return group;
+  });
+
+  // Spotty: the familiar soi-dog patch over one eye and a saddle patch.
+  const spotMat = new THREE.MeshStandardMaterial({ color: 0x704226, roughness: 0.88 });
+  const eyePatch = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 12), spotMat);
+  eyePatch.scale.set(0.075, 0.11, 0.025);
+  eyePatch.position.set(-0.12, 0.95, 0.636);
+  breedStyleGroups[0].add(eyePatch);
+  const saddleSpot = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 12), spotMat);
+  saddleSpot.scale.set(0.035, 0.095, 0.14);
+  saddleSpot.position.set(-0.255, 0.64, -0.12);
+  breedStyleGroups[0].add(saddleSpot);
+
+  // Wind: swept cheek and hip tufts give the runner a lean, wind-cut outline.
+  const windMat = new THREE.MeshStandardMaterial({ color: 0xf3eee2, roughness: 0.76 });
+  for (const side of [-1, 1]) {
+    const cheekFeather = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.22, 7), windMat);
+    cheekFeather.rotation.z = -side * 0.9;
+    cheekFeather.position.set(side * 0.2, 0.82, 0.73);
+    breedStyleGroups[1].add(cheekFeather);
+
+    const hipFeather = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 7), windMat);
+    hipFeather.rotation.z = side * 0.78;
+    hipFeather.position.set(side * 0.23, 0.64, -0.35);
+    breedStyleGroups[1].add(hipFeather);
+  }
+
+  // Bangkaew: a thick cream ruff and cheek tufts make this tank breed visibly stockier.
+  const bangkaewRuffMat = new THREE.MeshStandardMaterial({ color: 0xd9d7cf, roughness: 0.92, bumpMap: textures.furBump, bumpScale: 0.018 });
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), bangkaewRuffMat);
+    tuft.scale.set(0.86, 1.08, 0.8);
+    tuft.position.set(Math.cos(a) * 0.25, 0.58 + Math.sin(a) * 0.19, 0.4);
+    breedStyleGroups[2].add(tuft);
+  }
+  for (const side of [-1, 1]) {
+    const cheekTuft = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), bangkaewRuffMat);
+    cheekTuft.position.set(side * 0.24, 0.77, 0.52);
+    breedStyleGroups[2].add(cheekTuft);
+  }
+
+  // Fire Dog: a small ember crest and a row of warm flame-shaped back tufts.
+  const flameMat = new THREE.MeshStandardMaterial({
+    color: 0xf97316,
+    roughness: 0.42,
+    emissive: 0xc2410c,
+    emissiveIntensity: 0.42,
+  });
+  const flameTipMat = new THREE.MeshStandardMaterial({ color: 0xffcf58, roughness: 0.46, emissive: 0xb45309, emissiveIntensity: 0.24 });
+  for (let i = 0; i < 5; i++) {
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.28 + (i % 2) * 0.07, 7), i % 2 ? flameMat : flameTipMat);
+    flame.position.set(-0.2 + i * 0.1, 0.79, 0.12 - i * 0.085);
+    flame.rotation.z = (i - 2) * 0.12;
+    breedStyleGroups[3].add(flame);
+  }
+  const foreheadFlame = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.2, 7), flameTipMat);
+  foreheadFlame.position.set(0, 1.08, 0.88);
+  foreheadFlame.rotation.x = -0.28;
+  breedStyleGroups[3].add(foreheadFlame);
+
+  // Golden Retriever: warm feathering, broader ears and a soft plume tail.
+  const goldenMat = new THREE.MeshStandardMaterial({ color: 0xf2c36c, roughness: 0.83, bumpMap: textures.furBump, bumpScale: 0.025 });
+  const goldenLight = new THREE.MeshStandardMaterial({ color: 0xffe4a3, roughness: 0.86, bumpMap: textures.furBump, bumpScale: 0.02 });
+  for (const side of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), goldenMat);
+    ear.scale.set(0.72, 1.35, 0.58);
+    ear.position.set(side * 0.18, 0.93, 0.4);
+    breedStyleGroups[4].add(ear);
+    const feather = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.34, 8), goldenLight);
+    feather.rotation.z = side * 0.8;
+    feather.position.set(side * 0.25, 0.53, -0.26);
+    breedStyleGroups[4].add(feather);
+  }
+  for (let i = 0; i < 3; i++) {
+    const ruff = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), goldenLight);
+    ruff.scale.set(0.75, 1.25, 0.75);
+    ruff.position.set((i - 1) * 0.12, 0.59, 0.38);
+    breedStyleGroups[4].add(ruff);
+  }
+  const goldenTail = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), goldenMat);
+  goldenTail.scale.set(0.8, 1.5, 1.7);
+  goldenTail.position.set(0, 0.9, -0.48);
+  breedStyleGroups[4].add(goldenTail);
+
+  // Breed proportions are applied to the animated rig, preserving shared gait and hitboxes.
+  const breedScales = [
+    new THREE.Vector3(1, 1, 1),
+    new THREE.Vector3(0.7, 0.72, 0.72),
+    new THREE.Vector3(1.12, 1.1, 1.12),
+    new THREE.Vector3(1.02, 1.03, 1.02),
+    new THREE.Vector3(1.04, 1.05, 1.05),
+  ];
 
   // Expanding golden Bark Shockwave Ring attached to dog root
   const barkRingGeo = new THREE.RingGeometry(0.65, 0.98, 32);
@@ -310,6 +423,8 @@ export function createDogModel(textures: ProceduralTexturePack): DogRig {
     contactShadow,
     furMaterial: furWarm,
     collarMaterial: collarMat,
+    breedStyleGroups,
+    breedScales,
   };
 }
 
