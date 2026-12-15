@@ -1,0 +1,18 @@
+{
+  "chainId": 25925,
+  "network": "kubTestnet",
+  "deployer": "0x0cc60260dDf556d5D433060F8d1E7c2C5FB45e91",
+  "deployBlock": 37442072,
+  "SoiToken": "0xA80bA859558A7e7c7B31ACb37BeaCeB01E6fE71b",
+  "SoiItems": "0xf41120d1fb4156D9087C7f188e41fA5e6e28E98D",
+  "SoiGame": "0x697cDe5B183A53Ab86a30b41Db6A6b7e3A063A41",
+  "USDT": "0xbee3c22372ed8438634C3baed346deD528c26693",
+  "Entropy": "0x191AceE72767b3d8B5C3d62d0aFA077Fb3fEB046",
+  "signer": "0x0000000000000000000000000000000000000000",
+  "itemsBaseUri": "https://soi-sunset.pages.dev/meta/{id}.json",
+  "mocks": {
+    "MockUSDT": "0xbee3c22372ed8438634C3baed346deD528c26693",
+    "MockEntropy": "0x191AceE72767b3d8B5C3d62d0aFA077Fb3fEB046"
+  },
+  "deployedAt": "2026-12-15T09:04:11.380Z"
+}
