@@ -65,7 +65,7 @@ https://soi-dog-thai.pskjj.workers.dev/
 
 **Source code \***
 ```
-⚠️ TODO public GitHub repo link
+https://github.com/jingjitpongsakorn-gif/soi-dog-thai
 ```
 
 **Demo video \***
@@ -200,7 +200,7 @@ Real USDT on KUB (0x21CdC3706B8C7B1836Df0E533Dd884069521350B) buys "bones", the 
 | 1 | **Register on KUB Developer Center** → project link | You | 5 min |
 | 2 | **Play once on mainnet:** swap KUB→USDT → buy a bone → finish a run → Claim SOI → send me the tx hashes (= game tx + USDT tx) | You (needs ~2–3 real KUB in MetaMask) | 10 min |
 | 3 | ✅ Permanent game link: https://soi-dog-thai.pskjj.workers.dev/ | Done | — |
-| 4 | **Public GitHub repo** + push | Me, once you approve (already checked: no keys or SDK leak) | 5 min |
+| 4 | ✅ Public repo: https://github.com/jingjitpongsakorn-gif/soi-dog-thai | Done | — |
 | 5 | **Record the video** from the script above → upload to YouTube Unlisted | You | 15 min |
 | 6 | Solana proof (needs a Phantom Devnet address) | You + me | 10 min |
 | 7 | Fill in the form and submit **by 17:30** in case the site is slow | You | 10 min |
