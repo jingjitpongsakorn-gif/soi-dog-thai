@@ -1,21 +1,21 @@
-# ซอยหมาไทย · Soi Dog Thai: Last Dog Standing ฉบับส่งงาน AI Arcade 2026
+# ซอยหมาไทย · Soi Dog Thai: Last Dog Standing — AI Arcade 2026 submission
 
-> คัดลอกแต่ละช่องไปวางในฟอร์มได้เลย **ปิดรับ 17:40** (แก้ไขได้จนถึงเวลานั้น)
-> ช่องที่ยังขาดมีป้าย **⚠️ TODO** และรายการสรุปอยู่ท้ายไฟล์
+> Copy each block into the matching form field. **Submissions close 17:40** (editable until then).
+> Fields still missing are marked **⚠️ TODO**; the full list is at the end of this file.
 
-ไฟล์ในโฟลเดอร์นี้:
-| ไฟล์ | ใช้กับช่อง |
+Files in this folder:
+| File | Form field |
 |---|---|
 | `cover-16x9.png` (1920×1080) | Cover image |
-| `shot-1-title.jpg` | Screenshot 1: หน้าเลือกหมา สายพันธุ์ ไอเทม และโหมด |
-| `shot-2-battle.jpg` | Screenshot 2: โหมด Battle 8 ตัว มีแถบ HP บนหัว และวงแคบลง |
-| `shot-3-shop.jpg` | Screenshot 3: ร้านค้าบนเชน (SOI, กระดูก USDT, แลก KUB→USDT) |
+| `shot-1-title.jpg` | Screenshot 1: dog select, breeds, items and modes |
+| `shot-2-battle.jpg` | Screenshot 2: 8-dog Battle with overhead HP bars and shrinking ring |
+| `shot-3-shop.jpg` | Screenshot 3: on-chain shop (SOI items, USDT bones, KUB→USDT swap) |
 
 ---
 
 ## 1 Team
-- เลือกทีมจากบัญชี (Solo หรือทีมไม่เกิน 3 คน)
-- LINE / Telegram / เบอร์โทร: ⚠️ ใส่เอง (ไม่บังคับ)
+- Picked from your account (solo or up to 3 people)
+- LINE / Telegram / phone: ⚠️ fill in yourself (optional)
 
 ## 2 Game
 
@@ -26,26 +26,25 @@
 
 **One-line pitch \***
 ```
-หมาซอยไทยสู้กันจนเหลือตัวสุดท้ายในซอยร้อนระอุ: หนึ่งตาจบในหนึ่งเบรกห้องน้ำ หมาและไอเทมเป็นของคุณจริงบน KUB Chain
+Thai street dogs battle in a scorching Bangkok soi until one is left. One round fits a bathroom break, and your dogs and gear are really yours on KUB Chain.
 ```
-(EN: Thai street dogs battle in a scorching soi until one is left. One round fits a bathroom break, and your dogs and gear are really yours on KUB Chain.)
 
 **About the game \***
 ```
-ซอยหมาไทย เป็นเกมอาร์เคด 3D เล่นในเบราว์เซอร์ทั้งคอมและมือถือ คุณเป็นหมาซอยที่ต้องเอาตัวรอดตอนแดดเย็นในซอยกรุงเทพฯ
+Soi Dog Thai is a 3D arcade game that runs in the browser on desktop and mobile. You are a street dog trying to survive a blazing Bangkok sunset.
 
-วิธีเล่น
-• Solo: วิ่งเก็บคะแนนในซอย หลบคน หลบรถ หาที่ร่ม (วงฟ้า) ก่อนจะร้อนจนเป็นลมแดด
-• Battle: หมา 8 ตัวในซอยเดียว วงปลอดภัยหดลงเรื่อยๆ ใช้สกิลแฟนตาซี (พ่นไฟ, เห่าคลื่นเสียง, หอนเยือกแข็ง, กลิ้งโคลน, พุ่งหลบ) จนเหลือตัวสุดท้าย
-• Ranked: ใช้ "กระดูก" 1 ชิ้นเป็นตั๋วเข้า ทุกคนเจอด่านและบอตชุดเดียวกัน (seed รายวัน) แล้วแข่งคะแนนบน leaderboard ทั่วโลก
+How to play
+• Solo: run the soi for points, dodge people and traffic, and reach the shade (blue circles) before the heat knocks you out.
+• Battle: 8 dogs in one soi, a shrinking safe ring, and fantasy skills (fire breath, sonic bark, frost howl, mud roll, dash) until only one dog is left.
+• Ranked: burn 1 "bone" ticket to enter. Everyone gets the same daily stage and bots (daily seed) and competes on a global leaderboard.
 
-สนุกตรงไหน
-• หนึ่งตาจบใน 2–3 นาที เล่นต่อได้เรื่อยๆ
-• สถิติ 3 แบบที่เปลี่ยนระหว่างเล่น ได้แก่ HP, ความร้อน และความเหนื่อย บังคับให้ตัดสินใจตลอดว่าจะลุย จะหลบเข้าร่ม หรือจะงีบ
-• หมา 5 สายพันธุ์ สถิติไม่เหมือนกัน (ความเร็ว ความอึด พลัง) และมีความสามารถเฉพาะตัว เช่น เจ้าลมหลบได้ 15%, บางแก้วโล่ตีแรงขึ้น 15%, โกลเด้นมีโล่กันการโจมตี 1 ครั้ง
-• ไอเทม (ปลอกคอ ถุงเท้า เสื้อ กระดิ่ง) เพิ่มสถิติและปลดล็อกสกิล โดยมีเพดานพลังในโหมดแรงก์ จ่ายเงินแล้วไม่ชนะง่ายๆ
+What makes it fun
+• A round lasts 2–3 minutes, perfect for "one more run".
+• Three live stats, HP, Heat and Fatigue, force constant choices: push, hide in the shade, or nap.
+• 5 breeds with different base stats (Speed, Endurance, Power) and perks: the Wind dog dodges 15% of hits, the Bangkaew hits 15% harder, the Golden has a one-hit shield.
+• Items (collars, socks, vests, bells) boost stats and unlock skills, with a power cap in Ranked so paying cannot simply buy wins.
 
-ของในเกมเป็นของคุณจริง: เหรียญ SOI ได้จากการเล่น หมาและไอเทมเป็น NFT ซื้อขายกันได้ในตลาดในเกม กระดูกซื้อด้วย USDT หรือขุดหาได้ (แสดงโอกาสดรอปชัดเจน) ไม่มีการจ่ายเงินสดเป็นรางวัล
+Everything you earn is yours: SOI coins come from playing, dogs and items are NFTs you can trade in the in-game market, and bones can be bought with USDT or dug up (drop odds are shown openly). There are no cash prizes.
 ```
 
 **Genre \***
@@ -60,25 +59,25 @@ Arcade / Battle Royale (3D, casual-competitive, browser + mobile)
 
 **Playable game link \***
 ```
-⚠️ TODO ใส่ลิงก์ถาวร (Cloudflare Pages) ตอนนี้มีแค่ลิงก์ชั่วคราว:
+⚠️ TODO permanent link (Cloudflare Pages). Temporary link for now:
 https://affairs-comparable-year-vernon.trycloudflare.com/
 ```
-> ลิงก์ trycloudflare วิ่งจากคอมของคุณ ถ้าคอมปิดหรือหลับ ลิงก์จะตาย และกรรมการจะตัดสินหลัง 17:40 ควรเปลี่ยนเป็นลิงก์ถาวรก่อนส่ง (ดูท้ายไฟล์)
-> สำหรับเดโม: `?unlockall=1` ปลดล็อกหมาและไอเทมทุกตัวในโหมด Solo/Battle (Ranked ยังเช็คของบนเชนตามจริง)
+> The trycloudflare link runs from your PC. If the PC sleeps or shuts down, the link dies, and judging happens after 17:40. Replace it with a permanent link before submitting (see TODO list).
+> Demo tip: `?unlockall=1` unlocks every dog and item in Solo/Battle (Ranked still checks real on-chain ownership).
 
 **Source code \***
 ```
-⚠️ TODO ลิงก์ GitHub repo แบบ public
+⚠️ TODO public GitHub repo link
 ```
 
 **Demo video \***
 ```
-⚠️ TODO ลิงก์ YouTube (Unlisted) / Google Drive / Loom ไม่เกิน 3 นาที (สคริปต์อยู่ท้ายไฟล์)
+⚠️ TODO YouTube (Unlisted) / Google Drive / Loom link, under 3 minutes (script at the end of this file)
 ```
 
 **KUB Developer Center project link \***
 ```
-⚠️ TODO ลงทะเบียนที่ https://developers.kubchain.com/ แล้ววางลิงก์โปรเจกต์
+⚠️ TODO register at https://developers.kubchain.com/ and paste the project link
 ```
 
 ## 4 On KUB Mainnet
@@ -87,125 +86,125 @@ https://affairs-comparable-year-vernon.trycloudflare.com/
 ```
 0xA80bA859558A7e7c7B31ACb37BeaCeB01E6fE71b
 ```
-(SoiGame ตัวหลัก, verify โค้ดแล้ว: https://www.kubscan.com/address/0xA80bA859558A7e7c7B31ACb37BeaCeB01E6fE71b#code)
+(SoiGame, the main contract, source verified: https://www.kubscan.com/address/0xA80bA859558A7e7c7B31ACb37BeaCeB01E6fE71b#code)
 
 **A game transaction (tx hash) \***
 ```
-⚠️ TODO tx จากการเล่นจริงบน mainnet เช่น "รับ SOI" หลังจบตา หรือ "ซื้อกระดูก"
+⚠️ TODO a tx from real play on mainnet, e.g. "Claim SOI" after a run or "Buy bone"
 ```
-> tx ตอน deploy/setGame ไม่นับเป็น game transaction ต้องเป็น tx ที่ผู้เล่นส่งเข้า SoiGame ระหว่างเล่น
+> Deploy/setGame txs do not count as game transactions. It must be a tx a player sends to SoiGame while playing.
 
 **What's on-chain, and why \***
 ```
-Contract 3 ตัวบน KUB Mainnet (Solidity 0.8.24, evmVersion istanbul, OpenZeppelin 5.0.2, verify บน KubScan แล้ว):
+Three contracts on KUB Mainnet (Solidity 0.8.24, evmVersion istanbul, OpenZeppelin 5.0.2, all source-verified on KubScan):
 
-• SoiGame 0xA80bA859558A7e7c7B31ACb37BeaCeB01E6fE71b: ตัวกลางของเกม
-  - claimRun: จบตาแล้วรับเหรียญ SOI ตามคะแนน (สูงสุด 200/ตา, 1,000/วัน กันฟาร์ม)
-  - buyBones: ซื้อ "กระดูก" (ตั๋วแรงก์) ด้วย USDT จริงบน KUB ชิ้นละ 0.5 USDT
-  - enterRanked / submitRanked: เผากระดูก 1 ชิ้นเพื่อเข้าแรงก์ แล้วบันทึกคะแนนเป็น event บนเชน โดยเช็คว่าเป็นเจ้าของหมาตัวนั้นจริง และพลังไอเทมไม่เกินเพดาน
-  - dig: ขุดหาของด้วยระบบสุ่มที่ตรวจสอบได้ของ Durian Entropy (แสดงโอกาสดรอปในเกม: ไอเทม 10%, กระดูก 6%, หมาไฟ 1%)
-  - list / buyListing / cancel: ตลาดซื้อขายหมาและไอเทมระหว่างผู้เล่น ด้วยเหรียญ SOI แบบ escrow
-• SoiToken (SOI) 0xbee3c22372ed8438634C3baed346deD528c26693: เหรียญในเกม (ERC-20) มีแค่ SoiGame ที่ mint/burn ได้
-• SoiItems 0x191AceE72767b3d8B5C3d62d0aFA077Fb3fEB046: หมาและไอเทมเป็น NFT (ERC-1155) มีรูปและ metadata
+• SoiGame 0xA80bA859558A7e7c7B31ACb37BeaCeB01E6fE71b: the game hub
+  - claimRun: finish a run and claim SOI based on score (max 200 per run, 1,000 per day to stop farming)
+  - buyBones: buy "bones" (Ranked tickets) with real USDT on KUB, 0.5 USDT each
+  - enterRanked / submitRanked: burn 1 bone to enter Ranked, then record the score as an on-chain event, checking the player really owns that dog and the item power is under the cap
+  - dig: dig for loot using Durian Entropy verifiable randomness (odds shown in game: item 10%, bone 6%, Fire Dog 1%)
+  - list / buyListing / cancel: player-to-player escrow market for dogs and items, priced in SOI
+• SoiToken (SOI) 0xbee3c22372ed8438634C3baed346deD528c26693: in-game currency (ERC-20), only SoiGame can mint/burn
+• SoiItems 0x191AceE72767b3d8B5C3d62d0aFA077Fb3fEB046: dogs and items as NFTs (ERC-1155) with art and metadata
 
-ทำไมต้องบนเชน
-• ความเป็นเจ้าของ: หมาและไอเทมที่หามาได้เป็นของผู้เล่นจริง ขายต่อหรือย้ายกระเป๋าได้ ไม่หายถ้าเกมปิด
-• ความแฟร์: ผลการขุดมาจาก Durian Entropy ตรวจสอบย้อนหลังได้ ไม่ใช่เกมสุ่มเอง และโอกาสดรอปเปิดเผย
-• Leaderboard ที่โกงยาก: คะแนนแรงก์เป็น event บนเชน ใครก็นับใหม่ได้จาก KubScan ส่วนตั๋วแรงก์ต้องเผาจริง
-• เก็บบนเชนเฉพาะสิ่งที่ต้องเชื่อถือได้ (ของ, เงิน, ผลสุ่ม, คะแนนแรงก์) ส่วนการเล่นแต่ละเฟรมรันในเบราว์เซอร์ จึงลื่นและไม่ต้องกดยืนยัน tx ทุกครั้ง
-• รองรับ KUB Wallet (smart account): ไม่เช็ค tx.origin ใช้ tx แบบ legacy ตามข้อกำหนดของ KUB
+Why on-chain
+• Ownership: dogs and items you earn really belong to you. You can resell them or move wallets, and they survive even if the game shuts down.
+• Fairness: dig results come from Durian Entropy and can be audited afterwards, not rolled by the game, and the odds are public.
+• A leaderboard that is hard to fake: Ranked scores are on-chain events anyone can recount from KubScan, and tickets are actually burned.
+• Only what needs trust goes on-chain (ownership, money, randomness, ranked scores). Frame-by-frame gameplay runs in the browser, so play stays smooth with no tx prompts mid-run.
+• KUB Wallet (smart account) friendly: no tx.origin checks, legacy transactions as KUB requires.
 ```
 
 ## 5 Built with AI
 
-**AI tools you used \*** → ติ๊ก: ✅ Claude Code ✅ Claude ✅ Codex ✅ Other (Antigravity)
-> ⚠️ ติ๊กเฉพาะตัวที่ใช้จริง ถ้าใช้ Gemini/ChatGPT ทำรูปหรืออย่างอื่นด้วย ให้ติ๊กเพิ่ม
+**AI tools you used \*** → tick: ✅ Claude Code ✅ Claude ✅ Codex ✅ Other (Antigravity)
+> ⚠️ Tick only what you really used. If you used Gemini/ChatGPT/Midjourney for art or anything else, tick those too.
 
 **What AI helped you build \***
 ```
-• Claude Code (Claude Opus): วางแผนเกมตามกฎและเกณฑ์ให้คะแนน, ออกแบบระบบ (Aesthetic → Dynamic → Mechanic), เขียน smart contract ทั้ง 3 ตัวพร้อมเทส 51 ข้อ, สคริปต์ deploy/verify และเช็คความเข้ากันได้กับ KUB (opcode), ระบบเชื่อมกระเป๋า (wagmi + MetaMask/KUB Wallet + WalletConnect/Reown), ร้านค้า/ตลาด/ขุด/leaderboard, แลก KUB→USDT ผ่าน KUBLERX, ส่งคะแนนไป Solana, ระบบสถิติ/สกิล/โหมด Battle พร้อมเทส 35 ข้อ, แก้บั๊ก UI และเขียนเอกสาร โดยแบ่งงานให้ subagent ทำคู่ขนาน (contracts / เกม / web3)
-• Codex: ปรับหน้าจอมือถือ, หน้าวิธีเล่น, โมเดลหมาแต่ละสายพันธุ์ และเพิ่มสายพันธุ์โกลเด้น
-• Antigravity: ปรับปุ่มควบคุมบนมือถือ และทดสอบในเบราว์เซอร์ (QA)
-• AI ช่วยทำภาพ NFT ของหมาและไอเทม และภาพปก
+• Claude Code (Claude Opus): planned the game against the rules and judging criteria, designed the systems (Aesthetic → Dynamic → Mechanic), wrote all 3 smart contracts with 51 tests, deploy/verify scripts and a KUB opcode compatibility check, the wallet layer (wagmi + MetaMask/KUB Wallet + WalletConnect/Reown), shop/market/dig/leaderboard, the KUB→USDT swap via KUBLERX, posting scores to Solana, the stats/skills/Battle mode with 35 tests, UI bug fixes and documentation. It split the work across parallel subagents (contracts / game / web3).
+• Codex: mobile layout, the how-to-play screen, per-breed dog models, and the Golden breed.
+• Antigravity: mobile touch controls and in-browser testing (QA).
+• AI-assisted art for the dog and item NFTs and the cover.
 
-คนกำหนดไอเดีย, ตัดสินใจเรื่องดีไซน์และเศรษฐกิจในเกม, ทดสอบเล่นจริง และอนุมัติทุกครั้งก่อน deploy ขึ้น mainnet
+The human set the idea, made the design and economy decisions, playtested, and approved every step before deploying to mainnet.
 ```
-> ⚠️ ตรวจบรรทัดเรื่องภาพ ใส่ชื่อเครื่องมือที่ใช้ทำรูปจริง
+> ⚠️ Check the art line and name the tool you actually used for images.
 
 ## 6 Bonus
 
 **Solana feature**
 ```
-Global leaderboard ข้ามเชน: หลังจบตาแรงก์ ผู้เล่นกด "ส่งคะแนนไป Solana" แล้วเซ็นด้วย Phantom เกมบันทึกคะแนนเป็น memo บน Solana (SPL Memo program, ผู้เล่นเซ็นเอง) พร้อมแนบที่อยู่กระเป๋า KUB ของผู้เล่น แท็บ "Solana" ในหน้าอันดับโลกอ่านคะแนนกลับจากเชน Solana โดยตรง ของมีมูลค่าอยู่บน KUB ส่วน leaderboard เปิดให้ทุกเชนเห็น
+Cross-chain global leaderboard: after a Ranked run, the player taps "Post score to Solana" and signs with Phantom. The game records the score as a memo on Solana (SPL Memo program, signed by the player) together with the player's KUB wallet address. The "Solana" tab in the leaderboard reads those scores straight back from the Solana chain. Valuable items live on KUB; the leaderboard is visible from any chain.
 ```
 
 **Solana proof**
 ```
-⚠️ TODO ลิงก์ tx บน Solana Explorer (ต้องมีที่อยู่ Phantom มาเปิดฟีเจอร์นี้ก่อน)
+⚠️ TODO Solana Explorer tx link (needs a Phantom address to switch the feature on)
 ```
 
 **USDT in the game**
 ```
-ใช้ USDT จริงบน KUB (0x21CdC3706B8C7B1836Df0E533Dd884069521350B) ซื้อ "กระดูก" ตั๋วเข้าแรงก์ ชิ้นละ 0.5 USDT จ่ายตรงเข้า SoiGame (SafeERC20, approve แบบ reset เป็น 0 ก่อนตามแบบ Tether) ถ้าไม่มี USDT มีปุ่มแลก KUB→USDT ในร้านผ่าน KUBLERX (QuoterV2 + SwapRouter, fee 0.05%, slippage 0.5%) แลกแล้วซื้อได้ทันที
+Real USDT on KUB (0x21CdC3706B8C7B1836Df0E533Dd884069521350B) buys "bones", the Ranked entry ticket, at 0.5 USDT each, paid directly into SoiGame (SafeERC20, Tether-style approve reset to 0 first). Players without USDT can swap KUB→USDT inside the shop via KUBLERX (QuoterV2 + SwapRouter, 0.05% fee tier, 0.5% slippage) and buy right away.
 ```
 
 **USDT transaction on KUB (tx hash)**
 ```
-⚠️ TODO tx "ซื้อกระดูก" (buyBones) บน mainnet
+⚠️ TODO the "Buy bone" (buyBones) tx on mainnet
 ```
 
 ## 7 Confirm and submit
-- ✅ ติ๊กยืนยัน "This game was built at AI Arcade 2026 and runs on KUB Mainnet…"
-  > ⚠️ ตัวเกม 3D พื้นฐาน (Soi Sunset) มีอยู่ก่อนงาน ส่วนที่ทำในงานวันนี้คือระบบบนเชน, โหมด Battle/Ranked, สกิล, สายพันธุ์, ร้านค้า, ตลาด และ Solana ถ้ายังไม่ได้ถามทีมงานว่าใช้ฐานเกมเดิมได้ไหม แนะนำให้ถามก่อนติ๊ก
-- Website: ใส่ลิงก์เกมเดียวกับช่อง Playable
+- ✅ Tick "This game was built at AI Arcade 2026 and runs on KUB Mainnet…"
+  > ⚠️ The base 3D game (Soi Sunset) existed before the event. What was built today: the on-chain layer, Battle/Ranked modes, skills, breeds, shop, market and Solana. If you have not asked the organizers whether a pre-existing base is allowed, ask before ticking.
+- Website: same link as the Playable field
 
 ---
 
-## ข้อมูลอ้างอิงบนเชน (KUB Mainnet, chain 96)
+## On-chain reference (KUB Mainnet, chain 96)
 | | Address | Deploy tx |
 |---|---|---|
 | SoiGame | `0xA80bA859558A7e7c7B31ACb37BeaCeB01E6fE71b` | `0xcb04f4293f78492bb637c3fef54e26fbe52468af3d9cd8bb472f12b289c11eab` |
 | SoiToken (SOI) | `0xbee3c22372ed8438634C3baed346deD528c26693` | `0xdf531db3251b5bfacb76472bc1c1047d5e7cbcb077b6945d5d77dcc2f9a6ca31` |
 | SoiItems | `0x191AceE72767b3d8B5C3d62d0aFA077Fb3fEB046` | `0x383c69caeb375be0d1208e2903276c452d8aa8b0c77cff8a840fc9928b5d57bc` |
-| USDT (ของจริง) | `0x21CdC3706B8C7B1836Df0E533Dd884069521350B` | — |
+| USDT (real) | `0x21CdC3706B8C7B1836Df0E533Dd884069521350B` | — |
 | Durian Entropy | `0xa32236611eC11980B1F15760eB3432f7e25EFdC8` | — |
 
 - Deployer: `0x0cc60260dDf556d5D433060F8d1E7c2C5FB45e91` · deploy block 37895938
-- ทั้ง 3 contract verify บน KubScan แล้ว
-- **ข้อจำกัดที่ควรรู้ตอนตอบกรรมการ:** ตอนนี้ปิดการเช็คลายเซ็นคะแนนไว้ (signer = 0) เพราะเวลาไม่พอตั้งเซิร์ฟเวอร์ ระบบเซิร์ฟเวอร์เซ็นคะแนน (`worker/`) เขียนเสร็จแล้ว เปิดได้ด้วย `setSigner` ไม่ต้อง deploy ใหม่ ระหว่างนี้มีเพดาน SOI 1,000 ต่อวันกันฟาร์มไว้
+- All 3 contracts are source-verified on KubScan.
+- **Known limitation (for judge questions):** score-signature checks are currently off (signer = 0) because there was no time to host the signing server. The signer service (`worker/`) is written and can be switched on with `setSigner`, no redeploy needed. Meanwhile the 1,000 SOI/day cap limits farming.
 
 ---
 
-## สคริปต์วิดีโอเดโม (~2:30)
-| เวลา | ภาพ | พูด |
+## Demo video script (~2:30)
+| Time | On screen | Voice-over |
 |---|---|---|
-| 0:00–0:15 | หน้าแรก หมาวิ่งในซอยแดดเย็น | "ซอยหมาไทย หมาซอยสู้กันจนเหลือตัวสุดท้าย หนึ่งตาจบในหนึ่งเบรกห้องน้ำ" |
-| 0:15–0:35 | เลือกสายพันธุ์ ใส่ปลอกคอไฟ | "หมา 5 สายพันธุ์ สถิติไม่เหมือนกัน ไอเทมปลดล็อกสกิล ทั้งหมดเป็น NFT ของคุณบน KUB" |
-| 0:35–1:20 | เล่น Battle: พ่นไฟ หลบเข้าร่ม วงหด | "ความร้อน ความเหนื่อย HP ต้องเลือกตลอดว่าจะลุยหรือหลบเข้าร่ม" |
-| 1:20–1:50 | จบตา → รับ SOI → MetaMask/KUB Wallet → เปิด tx บน KubScan | "จบตาแล้วรับเหรียญ SOI เป็น tx จริงบน KUB Mainnet" |
-| 1:50–2:10 | ร้านค้า: แลก KUB→USDT → ซื้อกระดูก → เข้า Ranked | "ตั๋วแรงก์ซื้อด้วย USDT ไม่มีก็แลกจาก KUB ในเกมได้เลย" |
-| 2:10–2:25 | อันดับโลก แท็บ KUB / Solana | "leaderboard บน KUB และส่งต่อไป Solana ได้" |
-| 2:25–2:30 | โลโก้ | "สร้างด้วย Claude Code ในวันเดียว" |
+| 0:00–0:15 | Title screen, dog running down a sunset soi | "Soi Dog Thai: street dogs fight until one is left, and a round fits a bathroom break." |
+| 0:15–0:35 | Pick a breed, equip the fire collar | "Five breeds with different stats. Items unlock skills, and they're all NFTs you own on KUB." |
+| 0:35–1:20 | Battle: fire breath, duck into shade, ring shrinks | "Heat, fatigue and HP: you're always choosing between pushing in or hiding in the shade." |
+| 1:20–1:50 | Run ends → Claim SOI → MetaMask/KUB Wallet → open tx on KubScan | "Claiming SOI is a real transaction on KUB Mainnet." |
+| 1:50–2:10 | Shop: swap KUB→USDT → buy a bone → enter Ranked | "Ranked tickets cost USDT, and if you only have KUB you can swap right in the game." |
+| 2:10–2:25 | Global leaderboard, KUB / Solana tabs | "The leaderboard lives on KUB and can be mirrored to Solana." |
+| 2:25–2:30 | Logo | "Built with Claude Code in one day." |
 
-## ลำดับ pitch บนเวที (ตามที่งานกำหนด)
-1. **Hook:** "หมาซอยไทย สู้กันจนเหลือตัวสุดท้าย ของทุกชิ้นเป็นของคุณบน KUB"
-2. **Live demo:** เล่น Battle 1 ตา (ใช้ `?unlockall=1`)
-3. **On-chain:** เปิด SoiGame บน KubScan → tab Events → ดู RunClaimed / BonesBought
-4. **Built with AI:** Claude Code วางแผน → subagent 3 ตัวทำ contracts/เกม/web3 คู่ขนาน → เทส 51 + 35 ข้อ
-5. **Bonus:** USDT ซื้อกระดูก + แลก KUB→USDT, คะแนนไป Solana
-6. **Next:** เปิดเซิร์ฟเวอร์เซ็นคะแนน, ทัวร์นาเมนต์รายสัปดาห์, multiplayer แบบเรียลไทม์
+## Stage pitch order (as the event requires)
+1. **Hook:** "Thai street dogs fight until one is left, and every item is yours on KUB."
+2. **Live demo:** play one Battle round (use `?unlockall=1`)
+3. **On-chain:** open SoiGame on KubScan → Events tab → show RunClaimed / BonesBought
+4. **Built with AI:** Claude Code planned it → 3 parallel subagents built contracts / game / web3 → 51 + 35 tests
+5. **Bonus:** USDT buys bones + in-game KUB→USDT swap; scores mirrored to Solana
+6. **Next:** switch on the score signer, weekly tournaments, real-time multiplayer
 
 ---
 
-## ⚠️ TODO ก่อน 17:40 (เรียงตามความสำคัญ)
-| # | งาน | ใคร | เวลา |
+## ⚠️ TODO before 17:40 (most important first)
+| # | Task | Who | Time |
 |---|---|---|---|
-| 1 | **ลงทะเบียน KUB Developer Center** → ลิงก์โปรเจกต์ | คุณ | 5 นาที |
-| 2 | **เล่นบน mainnet 1 รอบ:** แลก KUB→USDT → ซื้อกระดูก → เล่นจบ → รับ SOI → ส่ง tx hash มาให้ผม (= game tx + USDT tx) | คุณ (ต้องมี KUB จริง ~2–3 ใน MetaMask) | 10 นาที |
-| 3 | **ลิงก์เกมถาวร** (Cloudflare Pages) | ผม พอคุณอนุมัติ | 5 นาที |
-| 4 | **GitHub repo แบบ public** + push | ผม พอคุณอนุมัติ (เช็คแล้วว่าไม่มีคีย์และ SDK หลุด) | 5 นาที |
-| 5 | **อัดวิดีโอ** ตามสคริปต์ด้านบน → อัป YouTube Unlisted | คุณ | 15 นาที |
-| 6 | Solana proof (ต้องมีที่อยู่ Phantom Devnet) | คุณ + ผม | 10 นาที |
-| 7 | กรอกฟอร์มและกด Submit **ภายใน 17:30** เผื่อเว็บช้า | คุณ | 10 นาที |
+| 1 | **Register on KUB Developer Center** → project link | You | 5 min |
+| 2 | **Play once on mainnet:** swap KUB→USDT → buy a bone → finish a run → Claim SOI → send me the tx hashes (= game tx + USDT tx) | You (needs ~2–3 real KUB in MetaMask) | 10 min |
+| 3 | **Permanent game link** (Cloudflare Pages) | Me, once you approve | 5 min |
+| 4 | **Public GitHub repo** + push | Me, once you approve (already checked: no keys or SDK leak) | 5 min |
+| 5 | **Record the video** from the script above → upload to YouTube Unlisted | You | 15 min |
+| 6 | Solana proof (needs a Phantom Devnet address) | You + me | 10 min |
+| 7 | Fill in the form and submit **by 17:30** in case the site is slow | You | 10 min |
 
-> ส่งไปก่อนได้แม้ยังไม่ครบ แล้วค่อยแก้จนถึง 17:40 (ฟอร์มแก้ไขได้)
+> You can submit early with gaps and keep editing until 17:40.
