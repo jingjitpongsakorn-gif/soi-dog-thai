@@ -50,16 +50,20 @@ export const LeaderboardModal: React.FC<{ onClose: () => void }> = ({ onClose })
   const me = address?.toLowerCase();
   // Mirror my best on-chain KUB ranked score to Solana from here too, so it does not depend on the results screen
   // (which is gone after a page refresh, e.g. right after installing Phantom).
-  const myKubBest = me ? rows.find((r) => r.chain === 'kub' && r.player.toLowerCase() === me) : undefined;
+  // Without an EVM wallet in this browser (e.g. Phantom-only browser or Phantom's in-app browser), mirror the top
+  // public KUB score instead. The memo carries that score's KUB address, so attribution stays with the KUB player.
+  const myKubBest =
+    (me ? rows.find((r) => r.chain === 'kub' && r.player.toLowerCase() === me) : undefined) ??
+    (me ? undefined : rows.find((r) => r.chain === 'kub'));
   const [solBusy, setSolBusy] = useState(false);
   const [solSig, setSolSig] = useState<string | null>(null);
   const [solErr, setSolErr] = useState<string | null>(null);
   const postMine = async () => {
-    if (!myKubBest || !address) return;
+    if (!myKubBest) return;
     setSolBusy(true);
     setSolErr(null);
     try {
-      setSolSig(await postScoreToSolana(address, myKubBest.score));
+      setSolSig(await postScoreToSolana(myKubBest.player, myKubBest.score));
       setTab('solana');
       setTimeout(() => load(true), 2500);
     } catch (e) {
@@ -138,7 +142,10 @@ export const LeaderboardModal: React.FC<{ onClose: () => void }> = ({ onClose })
       </div>
       {SOLANA_ENABLED && myKubBest && (
         <div className={`${card} mt-2 flex flex-wrap items-center gap-2 text-xs`}>
-          <span>คะแนนแรงก์ KUB ของคุณ: <b className="text-[#fef08a]">{myKubBest.score.toLocaleString()}</b></span>
+          <span>
+            {me ? 'คะแนนแรงก์ KUB ของคุณ' : `อันดับ 1 บน KUB (${shortAddr(myKubBest.player)})`}:{' '}
+            <b className="text-[#fef08a]">{myKubBest.score.toLocaleString()}</b>
+          </span>
           <button type="button" className={btnPrimary} disabled={solBusy || !!solSig} onClick={postMine}>
             {solSig ? 'อยู่บน Solana แล้ว ✓' : solBusy ? 'กำลังส่ง…' : 'ส่งต่อไป Solana (Phantom, devnet)'}
           </button>
