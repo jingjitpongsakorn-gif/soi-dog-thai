@@ -88,7 +88,7 @@ https://github.com/jingjitpongsakorn-gif/soi-dog-thai
 
 **A game transaction (tx hash) \***
 ```
-⚠️ TODO a tx from real play on mainnet, e.g. "Claim SOI" after a run or "Buy bone"
+0xa131dc84765b5c46e58762f195c9f9ea6cff19109779543e75b2eb84135436ff
 ```
 > Deploy/setGame txs do not count as game transactions. It must be a tx a player sends to SoiGame while playing.
 
@@ -148,7 +148,7 @@ Real USDT on KUB (0x21CdC3706B8C7B1836Df0E533Dd884069521350B) buys "bones", the 
 
 **USDT transaction on KUB (tx hash)**
 ```
-⚠️ TODO the "Buy bone" (buyBones) tx on mainnet
+0xa131dc84765b5c46e58762f195c9f9ea6cff19109779543e75b2eb84135436ff
 ```
 
 ## 7 Confirm and submit
