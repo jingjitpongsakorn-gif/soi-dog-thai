@@ -8,6 +8,17 @@ import { friendlyError } from '../web3/tx';
 import { btnGhost, btnPrimary, card, Modal } from './web3ui';
 
 type Tab = 'all' | ScoreChain;
+
+// ?demo=1: clearly labelled SAMPLE Solana rows so the cross-chain board can be shown on stage before real
+// Solana posts exist. Every sample row gets a DEMO badge and a banner; real on-chain rows are never altered.
+const DEMO = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('demo');
+const DEMO_ROWS: BoardRow[] = [
+  { name: 'Wq3…demoA', score: 615 },
+  { name: 'Hk8…demoB', score: 540 },
+  { name: 'Zp2…demoC', score: 455 },
+  { name: 'Lm7…demoD', score: 390 },
+].map((d, i) => ({ chain: 'solana' as const, player: d.name, score: d.score, day: 0, url: '#', key: `demo-${i}` }));
+const isDemoRow = (r: BoardRow) => r.key.startsWith('demo-');
 const TABS: { id: Tab; label: string }[] = [
   { id: 'all', label: 'ทั้งหมด' },
   { id: 'kub', label: 'KUB' },
@@ -35,7 +46,7 @@ export const LeaderboardModal: React.FC<{ onClose: () => void }> = ({ onClose })
     setLoading(true);
     try {
       const r = await fetchLeaderboard(force);
-      setRows(r.rows);
+      setRows(DEMO ? [...r.rows, ...DEMO_ROWS].sort((a, b) => b.score - a.score) : r.rows);
       setErrors(r.errors);
     } finally {
       setLoading(false);
@@ -54,7 +65,7 @@ export const LeaderboardModal: React.FC<{ onClose: () => void }> = ({ onClose })
   // public KUB score instead. The memo carries that score's KUB address, so attribution stays with the KUB player.
   const myKubBest =
     (me ? rows.find((r) => r.chain === 'kub' && r.player.toLowerCase() === me) : undefined) ??
-    (me ? undefined : rows.find((r) => r.chain === 'kub'));
+    (me ? undefined : rows.find((r) => r.chain === 'kub' && !isDemoRow(r)));
   const [solBusy, setSolBusy] = useState(false);
   const [solSig, setSolSig] = useState<string | null>(null);
   const [solErr, setSolErr] = useState<string | null>(null);
@@ -101,6 +112,11 @@ export const LeaderboardModal: React.FC<{ onClose: () => void }> = ({ onClose })
         </button>
       </div>
 
+      {DEMO && (
+        <p className="mt-2 rounded-md border border-[#a78bfa]/60 bg-[#2e1065]/60 px-2 py-1.5 text-[11px] text-[#ddd6fe]">
+          โหมดเดโม: แถวที่มีป้าย <b>DEMO</b> เป็นข้อมูลตัวอย่าง ไม่ได้อยู่บนเชน · แถวอื่นอ่านจากเชนจริง
+        </p>
+      )}
       <div className={`${card} mt-2 p-0 overflow-hidden`}>
         {shown.length === 0 ? (
           <div className="px-4 py-6 text-center text-xs">
@@ -123,10 +139,11 @@ export const LeaderboardModal: React.FC<{ onClose: () => void }> = ({ onClose })
                   <tr key={r.key} className={`border-t border-[#fb923c]/10 ${mine ? 'bg-[#fb923c]/15' : ''}`}>
                     <td className="py-1.5 pl-3 font-bold text-[#fef08a]">{i + 1}</td>
                     <td className="py-1.5">
-                      <a href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:underline">
+                      <a href={isDemoRow(r) ? undefined : r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:underline">
                         <ChainBadge chain={r.chain} />
                         <span className="text-[#fff7ed]">{r.player.startsWith('0x') ? shortAddr(r.player) : r.player}</span>
                         {mine && <span className="text-[9px] text-[#bbf7d0]">คุณ</span>}
+                        {isDemoRow(r) && <span className="rounded bg-[#a78bfa] px-1 text-[9px] font-extrabold text-[#1e1b4b]">DEMO</span>}
                       </a>
                     </td>
                     <td className="py-1.5 hidden sm:table-cell">
