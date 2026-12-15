@@ -74,7 +74,7 @@ Shade zones are drawn as blue circles (6 in the map).
 | 1 | เจ้าลม *Wind* | 8 | 4 | 3 | dash cooldown −20%, dodges 15% of hits | shop, 300 SOI |
 | 2 | บางแก้วโล่ *Bangkaew Shield* | 3 | 8 | 4 | hits 15% harder | shop, 300 SOI |
 | 3 | หมาไฟ *Fire Dog* | 4 | 3 | 8 | Fire Breath +25% | **rare**: dig or marketplace only |
-| 4 | โกลเด้น *Golden Retriever* | 5 | 6 | 4 | shield blocks the first hit | **free** (Solo/Battle only, not a token, not allowed in Ranked) |
+| 4 | โกลเด้น *Golden Retriever* | 5 | 6 | 4 | shield blocks the first hit | **starter roll**: on first open every player rolls Mutt or Golden (50/50, odds shown); Golden unlocks for Solo/Battle only (not a token, not allowed in Ranked) |
 
 ### Skills (Dash is always on; equip 2 more)
 | Skill | Effect | Cost |

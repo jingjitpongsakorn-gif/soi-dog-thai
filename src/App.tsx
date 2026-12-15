@@ -3,6 +3,7 @@ import { GameHud } from './components/GameHud';
 import { ScoreboardModal } from './components/ScoreboardModal';
 import { StatusModal } from './components/StatusModal';
 import { TitleOverlay } from './components/TitleOverlay';
+import { StarterRevealModal } from './components/StarterRevealModal';
 import { buildHudSnapshot, createInitialSimulation } from './game/logic';
 import {
   getBestScoreForDifficulty,
@@ -14,7 +15,8 @@ import {
   type ScoreboardMap,
 } from './game/scoreboard';
 import { SoiEngine } from './game/SoiEngine';
-import { computeLoadout, isRankedLegal, MAX_ITEM_SLOTS } from './game/stats';
+import { computeLoadout, isRankedLegal, MAX_ITEM_SLOTS, type BreedId } from './game/stats';
+import { loadStarter, rollStarter, saveStarter } from './game/starter';
 import type { DifficultyLevel, GameOptions, GameOverPayload, GamePhase, HudSnapshot } from './game/types';
 import { useInventory } from './web3/useInventory';
 
@@ -69,17 +71,28 @@ export default function App({ onGameOver, beforeRankedStart }: AppProps = {}) {
   const inventory = useInventory();
   const unlockAll = useMemo(() => unlockAllFlag(), []);
   const [uiMode, setUiMode] = useState<UiMode>('solo');
-  const [breed, setBreed] = useState<number>(0);
+  // First open: roll a free starter (Mutt or Golden) and reveal it once. Golden is only unlocked if rolled.
+  const [starter, setStarter] = useState<BreedId | null>(() => loadStarter());
+  const [pendingStarter] = useState<BreedId | null>(() => {
+    if (loadStarter() !== null) return null;
+    try {
+      if (new URLSearchParams(window.location.search).get('autostart') === '1') return null;
+    } catch {
+      // ignore
+    }
+    return rollStarter();
+  });
+  const [breed, setBreed] = useState<number>(() => loadStarter() ?? 0);
   const [itemSlots, setItemSlots] = useState<(number | null)[]>(() => Array(MAX_ITEM_SLOTS).fill(null));
   const [startBusy, setStartBusy] = useState(false);
 
   const ranked = uiMode === 'ranked';
   const ownedBreeds = useMemo(() => {
     const set = new Set<number>([0, ...inventory.breeds]);
-    if (!ranked) set.add(4);
+    if (!ranked && (starter === 4 || unlockAll)) set.add(4);
     if (unlockAll && !ranked) [1, 2, 3].forEach((b) => set.add(b));
     return [...set].sort((a, b) => a - b);
-  }, [inventory.breeds, unlockAll, ranked]);
+  }, [inventory.breeds, unlockAll, ranked, starter]);
   const ownedItems = useMemo(() => {
     const set = new Set<number>(inventory.items);
     if (unlockAll && !ranked) [10, 11, 12, 13, 14].forEach((i) => set.add(i));
@@ -246,6 +259,17 @@ export default function App({ onGameOver, beforeRankedStart }: AppProps = {}) {
     <main className="relative w-screen h-screen overflow-hidden bg-[#1c0f0a]">
       {/* Dedicated isolated WebGL canvas container (mounted once, never torn down by HUD updates) */}
       <div ref={mountRef} className="fixed inset-0 w-full h-full" />
+
+      {pendingStarter !== null && starter === null && (
+        <StarterRevealModal
+          result={pendingStarter}
+          onDone={() => {
+            saveStarter(pendingStarter);
+            setStarter(pendingStarter);
+            setBreed(pendingStarter);
+          }}
+        />
+      )}
 
       {hud.phase === 'title' && (
         <TitleOverlay
