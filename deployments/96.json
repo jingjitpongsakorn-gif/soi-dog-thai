@@ -1,0 +1,14 @@
+{
+  "chainId": 96,
+  "network": "kubMainnet",
+  "deployer": "0x0cc60260dDf556d5D433060F8d1E7c2C5FB45e91",
+  "deployBlock": 37895938,
+  "SoiToken": "0xbee3c22372ed8438634C3baed346deD528c26693",
+  "SoiItems": "0x191AceE72767b3d8B5C3d62d0aFA077Fb3fEB046",
+  "SoiGame": "0xA80bA859558A7e7c7B31ACb37BeaCeB01E6fE71b",
+  "USDT": "0x21CdC3706B8C7B1836Df0E533Dd884069521350B",
+  "Entropy": "0xa32236611eC11980B1F15760eB3432f7e25EFdC8",
+  "signer": "0x0000000000000000000000000000000000000000",
+  "itemsBaseUri": "https://soi-sunset.pages.dev/meta/{id}.json",
+  "deployedAt": "2026-12-15T09:23:43.526Z"
+}
