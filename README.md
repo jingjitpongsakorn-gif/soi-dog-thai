@@ -25,7 +25,7 @@ Built for **AI Arcade 2026** (15 Dec 2026, Bangkok) with Claude Code.
 
 | Action | Desktop | Mobile |
 |---|---|---|
-| Move | WASD / arrows | left joystick |
+| Move | WASD / arrows | on-screen arrow pad (joystick in progress) |
 | Sprint | Shift | sprint button |
 | Skill slot 1 | **Q** / left click | Skill 1 button |
 | Skill slot 2 | **E** | Skill 2 button |
