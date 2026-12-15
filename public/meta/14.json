@@ -1,8 +1,8 @@
 {
   "name": "Gold Bell (กระดิ่งทอง)",
   "description": "Item. PWR +2, END -1. Power 2.",
-  "image": "https://soi-sunset.pages.dev/14.png",
-  "external_url": "https://soi-sunset.pages.dev",
+  "image": "https://soi-dog-thai.pskjj.workers.dev/14.png",
+  "external_url": "https://soi-dog-thai.pskjj.workers.dev",
   "attributes": [
     {
       "trait_type": "type",

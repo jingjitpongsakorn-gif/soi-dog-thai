@@ -17,3 +17,5 @@ src/vendor/durian/
 dist/
 .wrangler/
 .aistudio/
+
+.cloudflare/
