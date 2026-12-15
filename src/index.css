@@ -69,10 +69,14 @@
 
 @media (max-height: 480px) {
   .hud-safe-top {
-    padding-top: calc(env(safe-area-inset-top, 0px) + 2.25rem);
+    padding-top: calc(env(safe-area-inset-top, 0px) + 2.15rem);
   }
   .hud-safe-bottom {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 0.45rem);
+  }
+  .title-logo-compact {
+    width: 150px !important;
+    max-height: 48px;
   }
 }
 
