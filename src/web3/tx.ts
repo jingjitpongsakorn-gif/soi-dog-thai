@@ -63,6 +63,7 @@ export function friendlyError(e: unknown): string {
     return 'ยกเลิกแล้ว';
   }
   const text = e instanceof BaseError ? `${e.shortMessage} ${e.details ?? ''}` : String((e as Error)?.message ?? e);
+  if (/provider not found|ProviderNotFound|ConnectorNotFound/i.test(text)) return 'ไม่พบกระเป๋าในเบราว์เซอร์นี้ ติดตั้ง MetaMask หรือเปิดลิงก์ในแอป MetaMask / KUB Wallet';
   if (/403|429|1006|rate/i.test(text)) return 'เครือข่ายไม่ว่าง รอสักครู่แล้วลองใหม่';
   if (/insufficient funds/i.test(text)) return 'KUB ไม่พอจ่ายค่าแก๊ส';
   const errName = e instanceof BaseError ? ((e.walk((x) => !!(x as { data?: { errorName?: string } }).data?.errorName) as { data?: { errorName?: string } } | null)?.data?.errorName ?? '') : '';

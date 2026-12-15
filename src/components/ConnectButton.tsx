@@ -8,6 +8,12 @@ const btn =
 const primary = `${btn} bg-[#fb923c] border-[#fef08a] text-[#1c0f0a] hover:bg-[#fdba74]`;
 const ghost = `${btn} bg-[#2b150e] border-[#fb923c]/30 text-[#fed7aa] hover:bg-[#3f1e14]`;
 
+const hasInjectedProvider = () => typeof window !== 'undefined' && !!(window as unknown as { ethereum?: unknown }).ethereum;
+const isMobile = () => typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+// opens this exact page inside the MetaMask mobile app's built-in browser
+const metamaskDeepLink = () =>
+  typeof window === 'undefined' ? 'https://metamask.io/download/' : `https://metamask.app.link/dapp/${window.location.host}${window.location.pathname}${window.location.search}`;
+
 export const ConnectButton: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const { address, chainId, isConnected, connector } = useAccount();
   const { connectors, connectAsync, isPending } = useConnect();
@@ -22,7 +28,8 @@ export const ConnectButton: React.FC<{ compact?: boolean }> = ({ compact = false
     const generic = connectors.find((c) => c.id === 'injected');
     const wc = connectors.find((c) => c.id === 'walletConnect');
     const list = [...discovered];
-    if (!discovered.length && generic) list.push(generic);
+    // only offer the generic injected connector when a provider really exists (else wagmi throws "Provider not found")
+    if (!discovered.length && generic && hasInjectedProvider()) list.push(generic);
     if (wc) list.push(wc);
     list.sort((a, b) => (a.id === 'com.kubwallet' ? -1 : b.id === 'com.kubwallet' ? 1 : 0));
     return list;
@@ -72,10 +79,20 @@ export const ConnectButton: React.FC<{ compact?: boolean }> = ({ compact = false
       </button>
       {open && (
         <div className="absolute right-0 mt-1.5 z-50 w-64 rounded-lg border border-[#fb923c]/30 bg-[#1b0d09] p-2 shadow-xl">
-          {options.length === 0 && (
-            <p className="text-[11px] text-[#fdba74]/80 p-2">
-              ไม่พบกระเป๋า ติดตั้ง MetaMask หรือเปิดในแอป KUB Wallet
-            </p>
+          {!options.some((c) => c.type === 'injected') && (
+            <div className="p-1.5 mb-1 text-[11px] text-[#fdba74]/90 leading-snug">
+              <p className="mb-1.5">ไม่พบกระเป๋าในเบราว์เซอร์นี้</p>
+              {isMobile() ? (
+                <a className={`${primary} block text-center no-underline`} href={metamaskDeepLink()}>
+                  เปิดเกมในแอป MetaMask
+                </a>
+              ) : (
+                <a className={`${primary} block text-center no-underline`} href="https://metamask.io/download/" target="_blank" rel="noopener noreferrer">
+                  ติดตั้ง MetaMask
+                </a>
+              )}
+              <p className="mt-1.5 text-[10px] text-[#fdba74]/70">หรือเปิดลิงก์นี้ในเบราว์เซอร์ของแอป KUB Wallet</p>
+            </div>
           )}
           {options.map((c) => (
             <button
