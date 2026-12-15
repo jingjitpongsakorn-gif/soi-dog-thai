@@ -3,7 +3,8 @@ import { useAccount } from 'wagmi';
 import { shortAddr } from '../web3/chains';
 import { GAME_LIVE, ID_LABELS } from '../web3/contracts';
 import { fetchLeaderboard, type BoardRow, type ScoreChain } from '../web3/leaderboard';
-import { SOLANA_ENABLED } from '../web3/solana';
+import { postScoreToSolana, solscanTx, SOLANA_ENABLED } from '../web3/solana';
+import { friendlyError } from '../web3/tx';
 import { btnGhost, btnPrimary, card, Modal } from './web3ui';
 
 type Tab = 'all' | ScoreChain;
@@ -47,6 +48,26 @@ export const LeaderboardModal: React.FC<{ onClose: () => void }> = ({ onClose })
 
   const shown = rows.filter((r) => tab === 'all' || r.chain === tab).slice(0, 50);
   const me = address?.toLowerCase();
+  // Mirror my best on-chain KUB ranked score to Solana from here too, so it does not depend on the results screen
+  // (which is gone after a page refresh, e.g. right after installing Phantom).
+  const myKubBest = me ? rows.find((r) => r.chain === 'kub' && r.player.toLowerCase() === me) : undefined;
+  const [solBusy, setSolBusy] = useState(false);
+  const [solSig, setSolSig] = useState<string | null>(null);
+  const [solErr, setSolErr] = useState<string | null>(null);
+  const postMine = async () => {
+    if (!myKubBest || !address) return;
+    setSolBusy(true);
+    setSolErr(null);
+    try {
+      setSolSig(await postScoreToSolana(address, myKubBest.score));
+      setTab('solana');
+      setTimeout(() => load(true), 2500);
+    } catch (e) {
+      setSolErr(friendlyError(e));
+    } finally {
+      setSolBusy(false);
+    }
+  };
 
   return (
     <Modal title="อันดับโลก · แรงก์" onClose={onClose} wide>
@@ -115,6 +136,20 @@ export const LeaderboardModal: React.FC<{ onClose: () => void }> = ({ onClose })
           </table>
         )}
       </div>
+      {SOLANA_ENABLED && myKubBest && (
+        <div className={`${card} mt-2 flex flex-wrap items-center gap-2 text-xs`}>
+          <span>คะแนนแรงก์ KUB ของคุณ: <b className="text-[#fef08a]">{myKubBest.score.toLocaleString()}</b></span>
+          <button type="button" className={btnPrimary} disabled={solBusy || !!solSig} onClick={postMine}>
+            {solSig ? 'อยู่บน Solana แล้ว ✓' : solBusy ? 'กำลังส่ง…' : 'ส่งต่อไป Solana (Phantom, devnet)'}
+          </button>
+          {solSig && (
+            <a className="underline text-[#c4b5fd]" href={solscanTx(solSig)} target="_blank" rel="noreferrer">
+              ดูบน Solana Explorer
+            </a>
+          )}
+          {solErr && <span className="w-full text-[11px] text-[#fca5a5]">{solErr}</span>}
+        </div>
+      )}
       {errors.length > 0 && <p className="mt-2 text-[11px] text-[#fca5a5]">{errors.join(' · ')}</p>}
     </Modal>
   );
