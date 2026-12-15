@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { formatUnits } from 'viem';
 import { txUrl } from '../web3/chains';
 import { friendlyError } from '../web3/tx';
@@ -56,6 +56,46 @@ export const TxLink: React.FC<{ hash?: string | null }> = ({ hash }) =>
     </a>
   ) : null;
 
+// Global "waiting for the wallet" counter: some browsers (Opera) do not bring the MetaMask popup to the front,
+// so players think nothing happened. While a wallet request is open we show a hint telling them where to click.
+let walletWaits = 0;
+const waitListeners = new Set<(n: number) => void>();
+export async function withWalletWait<T>(fn: () => Promise<T>): Promise<T> {
+  walletWaits++;
+  waitListeners.forEach((l) => l(walletWaits));
+  try {
+    return await fn();
+  } finally {
+    walletWaits--;
+    waitListeners.forEach((l) => l(walletWaits));
+  }
+}
+
+export const WalletWaitHint: React.FC = () => {
+  const [n, setN] = useState(walletWaits);
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    waitListeners.add(setN);
+    return () => void waitListeners.delete(setN);
+  }, []);
+  useEffect(() => {
+    if (n <= 0) return setShow(false);
+    const t = setTimeout(() => setShow(true), 1200);
+    return () => clearTimeout(t);
+  }, [n]);
+  if (!show) return null;
+  return (
+    <div
+      role="status"
+      className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[70] pointer-events-none max-w-[92vw] rounded-lg border border-[#fef08a] bg-[#1b0d09]/95 px-3 py-2 text-center text-xs text-[#fff7ed] shadow-xl"
+    >
+      <b className="text-[#fef08a]">รอยืนยันในกระเป๋า…</b> ถ้าหน้าต่างไม่เด้ง ให้กด<b>ไอคอน MetaMask 🦊</b> ที่แถบด้านบนขวาของเบราว์เซอร์
+      <br />
+      <span className="text-[#fdba74]">Opera: ไอคอนอยู่ในเมนู Extensions (รูปกล่อง) · เปิดหน้าต่าง MetaMask ค้างไว้ได้</span>
+    </div>
+  );
+};
+
 /** Runs one async action with busy / error / last-tx state. */
 export function useAction() {
   const [busy, setBusy] = useState<string | null>(null);
@@ -68,7 +108,7 @@ export function useAction() {
     setError(null);
     setNotice(null);
     try {
-      const r = await fn();
+      const r = await withWalletWait(fn);
       const h = (r as { hash?: string } | null)?.hash;
       if (h) setHash(h);
       const msg = ok?.(r);

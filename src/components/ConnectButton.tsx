@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useAccount, useConnect, useDisconnect, useSwitchChain } from 'wagmi';
 import { ACTIVE_CHAIN, IS_TESTNET, shortAddr } from '../web3/chains';
 import { friendlyError } from '../web3/tx';
+import { withWalletWait } from './web3ui';
 
 const btn =
   'px-3 py-1.5 rounded-md border text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
@@ -50,7 +51,7 @@ export const ConnectButton: React.FC<{ compact?: boolean }> = ({ compact = false
             onClick={async () => {
               setErr(null);
               try {
-                await switchChainAsync({ chainId: ACTIVE_CHAIN.id });
+                await withWalletWait(() => switchChainAsync({ chainId: ACTIVE_CHAIN.id }));
               } catch (e) {
                 setErr(friendlyError(e));
               }
@@ -102,7 +103,7 @@ export const ConnectButton: React.FC<{ compact?: boolean }> = ({ compact = false
               onClick={async () => {
                 setErr(null);
                 try {
-                  await connectAsync({ connector: c, chainId: ACTIVE_CHAIN.id });
+                  await withWalletWait(() => connectAsync({ connector: c, chainId: ACTIVE_CHAIN.id }));
                   setOpen(false);
                 } catch (e) {
                   setErr(friendlyError(e));

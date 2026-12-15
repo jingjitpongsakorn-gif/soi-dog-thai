@@ -6,7 +6,7 @@ import { wagmiConfig } from '../web3/config';
 import { GAME_LIVE } from '../web3/contracts';
 import { enterRanked } from '../web3/runs';
 import { friendlyError } from '../web3/tx';
-import { btnGhost, card } from './web3ui';
+import { btnGhost, card, WalletWaitHint, withWalletWait } from './web3ui';
 import { GameOverWeb3Actions, Web3Panel } from './Web3Panel';
 
 /**
@@ -36,7 +36,7 @@ export const Web3Shell: React.FC = () => {
       return false;
     }
     try {
-      await enterRanked();
+      await withWalletWait(() => enterRanked());
       return true;
     } catch (e) {
       setGateMsg(friendlyError(e));
@@ -47,6 +47,7 @@ export const Web3Shell: React.FC = () => {
   return (
     <>
       <App onGameOver={onGameOver} beforeRankedStart={beforeRankedStart} />
+      <WalletWaitHint />
 
       {/* top-center: HUD owns the top-right (mute/restart/pause) corner */}
       <div className="fixed top-1 left-1/2 -translate-x-1/2 z-[55] flex flex-col items-center gap-1.5 w-max max-w-[calc(100vw-1rem)]">

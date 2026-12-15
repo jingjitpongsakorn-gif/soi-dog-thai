@@ -5,7 +5,7 @@ import { DIG_ODDS_TEXT, GAME_LIVE, ID_LABELS } from '../web3/contracts';
 import { dig, digKindLabel, type DigOutcome, type DigState } from '../web3/dig';
 import { useInventory } from '../web3/useInventory';
 import { ConnectButton } from './ConnectButton';
-import { btnPrimary, card, ComingSoon, fmtKub, Modal, Status, useAction } from './web3ui';
+import { btnPrimary, card, ComingSoon, fmtKub, Modal, Status, useAction, withWalletWait } from './web3ui';
 
 const STATE_TEXT: Record<DigState, string> = {
   paying: 'ยืนยันธุรกรรมในกระเป๋า…',
@@ -63,7 +63,7 @@ export const DigModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                     'dig',
                     async () => {
                       setResult(null);
-                      const r = await dig(setState);
+                      const r = await withWalletWait(() => dig(setState));
                       setResult(r);
                       return r;
                     },
