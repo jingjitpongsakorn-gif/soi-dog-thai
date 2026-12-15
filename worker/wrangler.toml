@@ -1,0 +1,11 @@
+name = "soi-score-signer"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Public config. Set the real game address after deploy (scripts/deploy.cjs).
+[vars]
+CHAIN_ID = "96"
+GAME_ADDRESS = "0x0000000000000000000000000000000000000000"
+
+# Secret (never commit):  npx wrangler secret put SIGNER_KEY
+# The matching address must be set on-chain:  SoiGame.setSigner(<GET / -> signer>)

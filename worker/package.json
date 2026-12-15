@@ -1,0 +1,16 @@
+{
+  "name": "soi-score-signer",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "viem": "^2.58.13"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

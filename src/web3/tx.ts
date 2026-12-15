@@ -37,6 +37,24 @@ function hasCode(e: unknown, code: number): boolean {
   return (e as { code?: number })?.code === code;
 }
 
+const CUSTOM_ERRORS: Record<string, string> = {
+  PowerTooHigh: 'พลังไอเทมเกิน 8 ลงแรงก์ไม่ได้',
+  NotForSale: 'ของชิ้นนี้ยังไม่วางขาย',
+  NonceUsed: 'คะแนนนี้ถูกส่งไปแล้ว',
+  BadSignature: 'ลายเซ็นคะแนนไม่ถูกต้อง',
+  DailyCapReached: 'รับ SOI ครบโควต้าวันนี้แล้ว (1000 SOI)',
+  NoBone: 'ไม่มีกระดูก ซื้อหรือขุดก่อน',
+  AlreadyHasTicket: 'มีตั๋วแรงก์อยู่แล้ว เล่นแรงก์ได้เลย',
+  NoTicket: 'ยังไม่ได้ใช้กระดูกเข้าแรงก์',
+  BreedNotOwned: 'ยังไม่มีสายพันธุ์นี้',
+  FeeTooLow: 'ค่าธรรมเนียมขุดไม่พอ',
+  RefundFailed: 'คืนเงินส่วนเกินไม่สำเร็จ',
+  ListingInactive: 'รายการนี้ขายไปแล้วหรือถูกยกเลิก',
+  NotSeller: 'ยกเลิกได้เฉพาะผู้ขาย',
+  ERC20InsufficientBalance: 'SOI ไม่พอ',
+  ERC1155InsufficientBalance: 'ไอเทมไม่พอ',
+};
+
 /** Turn any wallet / RPC error into a short Thai message for the player. */
 export function friendlyError(e: unknown): string {
   if (e instanceof TxError) return e.message;
@@ -47,7 +65,9 @@ export function friendlyError(e: unknown): string {
   const text = e instanceof BaseError ? `${e.shortMessage} ${e.details ?? ''}` : String((e as Error)?.message ?? e);
   if (/403|429|1006|rate/i.test(text)) return 'เครือข่ายไม่ว่าง รอสักครู่แล้วลองใหม่';
   if (/insufficient funds/i.test(text)) return 'KUB ไม่พอจ่ายค่าแก๊ส';
-  if (/PowerTooHigh/.test(text)) return 'พลังไอเทมเกิน 8 ลงแรงก์ไม่ได้';
+  const errName = e instanceof BaseError ? ((e.walk((x) => !!(x as { data?: { errorName?: string } }).data?.errorName) as { data?: { errorName?: string } } | null)?.data?.errorName ?? '') : '';
+  const named = CUSTOM_ERRORS[errName] ?? Object.entries(CUSTOM_ERRORS).find(([k]) => text.includes(k))?.[1];
+  if (named) return named;
   if (/reverted with the following reason:\s*(.+)/i.test(text)) {
     return `ธุรกรรมถูกปฏิเสธ: ${text.match(/reason:\s*(.+)/i)![1].split('\n')[0]}`;
   }

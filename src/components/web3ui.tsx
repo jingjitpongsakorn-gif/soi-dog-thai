@@ -1,0 +1,96 @@
+import React, { useState } from 'react';
+import { formatUnits } from 'viem';
+import { txUrl } from '../web3/chains';
+import { friendlyError } from '../web3/tx';
+
+export const btnBase =
+  'px-3 py-1.5 rounded-md border text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+export const btnPrimary = `${btnBase} bg-[#fb923c] border-[#fef08a] text-[#1c0f0a] hover:bg-[#fdba74]`;
+export const btnGhost = `${btnBase} bg-[#2b150e] border-[#fb923c]/30 text-[#fed7aa] hover:bg-[#3f1e14]`;
+export const card = 'rounded-lg border border-[#fb923c]/25 bg-[#1b0d09] p-3';
+export const inputCls =
+  'w-full rounded-md border border-[#fb923c]/30 bg-[#2b150e] px-2 py-1.5 text-sm text-[#fff7ed] outline-none focus:border-[#fef08a]';
+
+export const fmtSoi = (v: bigint) => Number(formatUnits(v, 18)).toLocaleString(undefined, { maximumFractionDigits: 2 });
+export const fmtUsdt = (v: bigint) => Number(formatUnits(v, 6)).toLocaleString(undefined, { maximumFractionDigits: 2 });
+export const fmtKub = (v: bigint) => Number(formatUnits(v, 18)).toLocaleString(undefined, { maximumFractionDigits: 4 });
+
+export const Modal: React.FC<{ title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }> = ({
+  title,
+  onClose,
+  children,
+  wide,
+}) => (
+  <div
+    className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/70 p-2 sm:p-4"
+    onClick={onClose}
+    role="dialog"
+    aria-modal="true"
+    aria-label={title}
+  >
+    <div
+      className={`w-full ${wide ? 'max-w-2xl' : 'max-w-lg'} max-h-[90vh] overflow-y-auto rounded-xl border border-[#fb923c]/40 bg-[#160a07] p-4 text-[#fed7aa] shadow-2xl`}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="text-base font-extrabold text-[#fef08a]">{title}</h2>
+        <button type="button" className={btnGhost} onClick={onClose} aria-label="ปิด">
+          ปิด
+        </button>
+      </div>
+      {children}
+    </div>
+  </div>
+);
+
+export const ComingSoon: React.FC<{ what?: string }> = ({ what }) => (
+  <div className={`${card} text-center text-sm text-[#fdba74]`}>
+    {what ? `${what} ` : ''}เร็วๆ นี้ — สัญญายังไม่ deploy บนเครือข่ายนี้
+  </div>
+);
+
+export const TxLink: React.FC<{ hash?: string | null }> = ({ hash }) =>
+  hash ? (
+    <a href={txUrl(hash)} target="_blank" rel="noreferrer" className="underline text-[#fef08a] text-[11px]">
+      ดูธุรกรรมบน KubScan
+    </a>
+  ) : null;
+
+/** Runs one async action with busy / error / last-tx state. */
+export function useAction() {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [hash, setHash] = useState<string | null>(null);
+  const run = async <T,>(key: string, fn: () => Promise<T>, ok?: (r: T) => string | void) => {
+    if (busy) return;
+    setBusy(key);
+    setError(null);
+    setNotice(null);
+    try {
+      const r = await fn();
+      const h = (r as { hash?: string } | null)?.hash;
+      if (h) setHash(h);
+      const msg = ok?.(r);
+      if (msg) setNotice(msg);
+      return r;
+    } catch (e) {
+      setError(friendlyError(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+  return { busy, error, notice, hash, run, setError, setNotice };
+}
+
+export const Status: React.FC<{ error?: string | null; notice?: string | null; hash?: string | null }> = ({
+  error,
+  notice,
+  hash,
+}) => (
+  <div className="min-h-[1.25rem] mt-2 space-y-0.5" aria-live="polite">
+    {error && <p className="text-[12px] text-[#fca5a5]">{error}</p>}
+    {notice && <p className="text-[12px] text-[#bbf7d0]">{notice}</p>}
+    <TxLink hash={hash} />
+  </div>
+);

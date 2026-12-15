@@ -1,18 +1,21 @@
 import { zeroAddress, type Address } from 'viem';
 import { ACTIVE_CHAIN } from './chains';
-// SWAP THIS ONE LINE to './abis' once the contracts track generates it (must export the same names).
-import * as ABIS from './abisManual';
+// Generated from Hardhat artifacts (scripts/export-abis.cjs). Fallback: './abisManual' (hand-written, same names).
+import * as ABIS from './abis';
 
 export const soiTokenAbi = ABIS.soiTokenAbi;
 export const soiItemsAbi = ABIS.soiItemsAbi;
 export const soiGameAbi = ABIS.soiGameAbi;
 export const usdtAbi = ABIS.usdtAbi;
+export const mockEntropyAbi = ABIS.mockEntropyAbi;
 
 export interface Deployment {
   token: Address;
   items: Address;
   game: Address;
   usdt: Address;
+  /** Durian Entropy (mainnet) or MockEntropy (testnet) */
+  entropy: Address;
   /** first block to scan for logs (leaderboard / market) */
   deployBlock: bigint;
 }
@@ -26,6 +29,7 @@ export const DEPLOYMENTS: Record<number, Deployment> = {
     items: Z,
     game: Z,
     usdt: '0x21CdC3706B8C7B1836Df0E533Dd884069521350B',
+    entropy: '0xa32236611eC11980B1F15760eB3432f7e25EFdC8',
     deployBlock: 0n,
   },
   25925: {
@@ -33,9 +37,34 @@ export const DEPLOYMENTS: Record<number, Deployment> = {
     items: Z,
     game: Z,
     usdt: Z, // MockUSDT from the testnet deploy
+    entropy: Z, // MockEntropy from the testnet deploy
     deployBlock: 0n,
   },
 };
+
+// deployments/<chainId>.json written by scripts/deploy.cjs overrides the placeholders above (if present at build time).
+interface DeployJson {
+  chainId: number;
+  deployBlock?: number;
+  SoiToken?: Address;
+  SoiItems?: Address;
+  SoiGame?: Address;
+  USDT?: Address;
+  Entropy?: Address;
+}
+const deployFiles = import.meta.glob<DeployJson>('../../deployments/*.json', { eager: true, import: 'default' });
+for (const d of Object.values(deployFiles)) {
+  if (!d?.chainId) continue;
+  const base = DEPLOYMENTS[d.chainId] ?? { token: Z, items: Z, game: Z, usdt: Z, entropy: Z, deployBlock: 0n };
+  DEPLOYMENTS[d.chainId] = {
+    token: d.SoiToken ?? base.token,
+    items: d.SoiItems ?? base.items,
+    game: d.SoiGame ?? base.game,
+    usdt: d.USDT ?? base.usdt,
+    entropy: d.Entropy ?? base.entropy,
+    deployBlock: d.deployBlock !== undefined ? BigInt(d.deployBlock) : base.deployBlock,
+  };
+}
 
 export const DEPLOYMENT: Deployment = DEPLOYMENTS[ACTIVE_CHAIN.id];
 export const isLive = (a: Address | undefined) => !!a && a.toLowerCase() !== Z;

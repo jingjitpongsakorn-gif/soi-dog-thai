@@ -1,0 +1,123 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { useAccount } from 'wagmi';
+import { shortAddr } from '../web3/chains';
+import { GAME_LIVE, ID_LABELS } from '../web3/contracts';
+import { fetchLeaderboard, type BoardRow, type ScoreChain } from '../web3/leaderboard';
+import { SOLANA_ENABLED } from '../web3/solana';
+import { btnGhost, btnPrimary, card, Modal } from './web3ui';
+
+type Tab = 'all' | ScoreChain;
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'all', label: 'ทั้งหมด' },
+  { id: 'kub', label: 'KUB' },
+  { id: 'solana', label: 'Solana' },
+];
+
+const ChainBadge: React.FC<{ chain: ScoreChain }> = ({ chain }) => (
+  <span
+    className={`inline-block rounded px-1.5 py-0.5 text-[9px] font-extrabold ${
+      chain === 'kub' ? 'bg-[#16a34a] text-white' : 'bg-[#7c3aed] text-white'
+    }`}
+  >
+    {chain === 'kub' ? 'KUB' : 'SOL'}
+  </span>
+);
+
+export const LeaderboardModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const { address } = useAccount();
+  const [tab, setTab] = useState<Tab>('all');
+  const [rows, setRows] = useState<BoardRow[]>([]);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const load = useCallback(async (force = false) => {
+    setLoading(true);
+    try {
+      const r = await fetchLeaderboard(force);
+      setRows(r.rows);
+      setErrors(r.errors);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load(true);
+  }, [load]);
+
+  const shown = rows.filter((r) => tab === 'all' || r.chain === tab).slice(0, 50);
+  const me = address?.toLowerCase();
+
+  return (
+    <Modal title="อันดับโลก · แรงก์" onClose={onClose} wide>
+      <div className="grid grid-cols-3 gap-1.5" role="tablist" aria-label="เลือกเชน">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            className={tab === t.id ? btnPrimary : btnGhost}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-2 flex items-center justify-between text-[10px] text-[#fdba74]/70">
+        <span>
+          {!GAME_LIVE && 'KUB: เร็วๆ นี้ · '}
+          {!SOLANA_ENABLED && 'Solana: ยังไม่ตั้งค่า · '}
+          คะแนนดีที่สุดต่อคนต่อเชน
+        </span>
+        <button type="button" className={btnGhost} onClick={() => load(true)} disabled={loading}>
+          {loading ? 'กำลังโหลด…' : 'รีเฟรช'}
+        </button>
+      </div>
+
+      <div className={`${card} mt-2 p-0 overflow-hidden`}>
+        {shown.length === 0 ? (
+          <div className="px-4 py-6 text-center text-xs">
+            {loading ? 'กำลังโหลดคะแนนจากเชน…' : 'ยังไม่มีคะแนนแรงก์ — ใช้กระดูก 1 ชิ้นแล้วเป็นคนแรกบนกระดาน!'}
+          </div>
+        ) : (
+          <table className="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr className="bg-[#26120c] text-[10px] text-[#fdba74]/85">
+                <th className="py-2 pl-3 w-8">#</th>
+                <th className="py-2">ผู้เล่น</th>
+                <th className="py-2 hidden sm:table-cell">หมา</th>
+                <th className="py-2 pr-3 text-right">คะแนน</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((r, i) => {
+                const mine = !!me && r.player.toLowerCase() === me;
+                return (
+                  <tr key={r.key} className={`border-t border-[#fb923c]/10 ${mine ? 'bg-[#fb923c]/15' : ''}`}>
+                    <td className="py-1.5 pl-3 font-bold text-[#fef08a]">{i + 1}</td>
+                    <td className="py-1.5">
+                      <a href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:underline">
+                        <ChainBadge chain={r.chain} />
+                        <span className="text-[#fff7ed]">{r.player.startsWith('0x') ? shortAddr(r.player) : r.player}</span>
+                        {mine && <span className="text-[9px] text-[#bbf7d0]">คุณ</span>}
+                      </a>
+                    </td>
+                    <td className="py-1.5 hidden sm:table-cell">
+                      {r.breed !== undefined ? `${ID_LABELS[r.breed] ?? r.breed} · พลัง ${r.power}` : '-'}
+                    </td>
+                    <td className="py-1.5 pr-3 text-right font-extrabold text-[#fff7ed]">{r.score.toLocaleString()}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+      {errors.length > 0 && <p className="mt-2 text-[11px] text-[#fca5a5]">{errors.join(' · ')}</p>}
+    </Modal>
+  );
+};
+
+export default LeaderboardModal;
