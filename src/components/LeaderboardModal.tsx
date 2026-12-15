@@ -9,9 +9,9 @@ import { btnGhost, btnPrimary, card, Modal } from './web3ui';
 
 type Tab = 'all' | ScoreChain;
 
-// ?demo=1: clearly labelled SAMPLE Solana rows so the cross-chain board can be shown on stage before real
-// Solana posts exist. Every sample row gets a DEMO badge and a banner; real on-chain rows are never altered.
-const DEMO = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('demo');
+// Clearly labelled SAMPLE Solana rows, shown until the first real Solana score exists (or always with ?demo=1),
+// so the cross-chain board is visible. Every sample row gets a DEMO badge and a banner; real rows are never altered.
+const FORCE_DEMO = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('demo');
 const DEMO_ROWS: BoardRow[] = [
   { name: 'Wq3…demoA', score: 615 },
   { name: 'Hk8…demoB', score: 540 },
@@ -46,7 +46,8 @@ export const LeaderboardModal: React.FC<{ onClose: () => void }> = ({ onClose })
     setLoading(true);
     try {
       const r = await fetchLeaderboard(force);
-      setRows(DEMO ? [...r.rows, ...DEMO_ROWS].sort((a, b) => b.score - a.score) : r.rows);
+      const useDemo = FORCE_DEMO || !r.rows.some((x) => x.chain === 'solana');
+      setRows(useDemo ? [...r.rows, ...DEMO_ROWS].sort((a, b) => b.score - a.score) : r.rows);
       setErrors(r.errors);
     } finally {
       setLoading(false);
@@ -112,7 +113,7 @@ export const LeaderboardModal: React.FC<{ onClose: () => void }> = ({ onClose })
         </button>
       </div>
 
-      {DEMO && (
+      {rows.some(isDemoRow) && (
         <p className="mt-2 rounded-md border border-[#a78bfa]/60 bg-[#2e1065]/60 px-2 py-1.5 text-[11px] text-[#ddd6fe]">
           โหมดเดโม: แถวที่มีป้าย <b>DEMO</b> เป็นข้อมูลตัวอย่าง ไม่ได้อยู่บนเชน · แถวอื่นอ่านจากเชนจริง
         </p>
