@@ -1,0 +1,6 @@
+{
+  "name": "Soi Sunset: Thai Street Dog",
+  "description": "An orange-sunset 3D third-person arcade dog simulator set in a lively Thai neighborhood filled with mischievous dog side quests.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
