@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { formatUnits } from 'viem';
 import { txUrl } from '../web3/chains';
 import { friendlyError } from '../web3/tx';
@@ -15,33 +16,49 @@ export const fmtSoi = (v: bigint) => Number(formatUnits(v, 18)).toLocaleString(u
 export const fmtUsdt = (v: bigint) => Number(formatUnits(v, 6)).toLocaleString(undefined, { maximumFractionDigits: 2 });
 export const fmtKub = (v: bigint) => Number(formatUnits(v, 18)).toLocaleString(undefined, { maximumFractionDigits: 4 });
 
+// Portal to <body>: modals are opened from the top-center bar, which uses a CSS transform; a transformed ancestor
+// turns `position: fixed` into "fixed to that bar", so the shop rendered off the top of the screen.
 export const Modal: React.FC<{ title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }> = ({
   title,
   onClose,
   children,
   wide,
-}) => (
-  <div
-    className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/70 p-2 sm:p-4"
-    onClick={onClose}
-    role="dialog"
-    aria-modal="true"
-    aria-label={title}
-  >
+}) => {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
+  return createPortal(
     <div
-      className={`w-full ${wide ? 'max-w-2xl' : 'max-w-lg'} max-h-[90vh] overflow-y-auto rounded-xl border border-[#fb923c]/40 bg-[#160a07] p-4 text-[#fed7aa] shadow-2xl`}
-      onClick={(e) => e.stopPropagation()}
+      className="fixed inset-0 z-[80] pointer-events-auto flex items-center justify-center bg-black/70 p-2 sm:p-4"
+      style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))', paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
     >
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-base font-extrabold text-[#fef08a]">{title}</h2>
-        <button type="button" className={btnGhost} onClick={onClose} aria-label="ปิด">
-          ปิด
-        </button>
+      <div
+        className={`w-full ${wide ? 'max-w-2xl' : 'max-w-lg'} max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain rounded-xl border border-[#fb923c]/40 bg-[#160a07] px-4 pb-4 text-[#fed7aa] shadow-2xl`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="sticky top-0 z-10 -mx-4 mb-3 flex items-center justify-between gap-2 border-b border-[#fb923c]/20 bg-[#160a07] px-4 py-3">
+          <h2 className="text-base font-extrabold text-[#fef08a]">{title}</h2>
+          <button type="button" className={btnGhost} onClick={onClose} aria-label="ปิด">
+            ปิด ✕
+          </button>
+        </div>
+        {children}
       </div>
-      {children}
-    </div>
-  </div>
-);
+    </div>,
+    document.body,
+  );
+};
 
 export const ComingSoon: React.FC<{ what?: string }> = ({ what }) => (
   <div className={`${card} text-center text-sm text-[#fdba74]`}>
