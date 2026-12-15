@@ -59,11 +59,9 @@ Arcade / Battle Royale (3D, casual-competitive, browser + mobile)
 
 **Playable game link \***
 ```
-⚠️ TODO permanent link (Cloudflare Pages). Temporary link for now:
-https://affairs-comparable-year-vernon.trycloudflare.com/
+https://soi-dog-thai.pskjj.workers.dev/
 ```
-> The trycloudflare link runs from your PC. If the PC sleeps or shuts down, the link dies, and judging happens after 17:40. Replace it with a permanent link before submitting (see TODO list).
-> Demo tip: `?unlockall=1` unlocks every dog and item in Solo/Battle (Ranked still checks real on-chain ownership).
+> Hosted on Cloudflare, runs on KUB Mainnet. Demo tip: `https://soi-dog-thai.pskjj.workers.dev/?unlockall=1` unlocks every dog and item in Solo/Battle (Ranked still checks real on-chain ownership).
 
 **Source code \***
 ```
@@ -156,7 +154,7 @@ Real USDT on KUB (0x21CdC3706B8C7B1836Df0E533Dd884069521350B) buys "bones", the 
 ## 7 Confirm and submit
 - ✅ Tick "This game was built at AI Arcade 2026 and runs on KUB Mainnet…"
   > ⚠️ The base 3D game (Soi Sunset) existed before the event. What was built today: the on-chain layer, Battle/Ranked modes, skills, breeds, shop, market and Solana. If you have not asked the organizers whether a pre-existing base is allowed, ask before ticking.
-- Website: same link as the Playable field
+- Website: https://soi-dog-thai.pskjj.workers.dev/
 
 ---
 
@@ -201,7 +199,7 @@ Real USDT on KUB (0x21CdC3706B8C7B1836Df0E533Dd884069521350B) buys "bones", the 
 |---|---|---|---|
 | 1 | **Register on KUB Developer Center** → project link | You | 5 min |
 | 2 | **Play once on mainnet:** swap KUB→USDT → buy a bone → finish a run → Claim SOI → send me the tx hashes (= game tx + USDT tx) | You (needs ~2–3 real KUB in MetaMask) | 10 min |
-| 3 | **Permanent game link** (Cloudflare Pages) | Me, once you approve | 5 min |
+| 3 | ✅ Permanent game link: https://soi-dog-thai.pskjj.workers.dev/ | Done | — |
 | 4 | **Public GitHub repo** + push | Me, once you approve (already checked: no keys or SDK leak) | 5 min |
 | 5 | **Record the video** from the script above → upload to YouTube Unlisted | You | 15 min |
 | 6 | Solana proof (needs a Phantom Devnet address) | You + me | 10 min |
