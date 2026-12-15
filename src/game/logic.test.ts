@@ -140,7 +140,7 @@ test('Hard mode scales disruptors (2 Tuk-Tuks, 3 Aunties, 1 Guard) and deals 2 h
   assert.equal(sim.tukTuks.length, 2);
   assert.equal(sim.aunties.length, 3);
   assert.equal(sim.guards.length, 1);
-  assert.equal(sim.timeRemaining, 125);
+  assert.equal(sim.timeRemaining, 70);
 
   // Single hit deals 2 hearts in Hard mode
   damagePlayer(sim, 1, 0, [], 'Hard hit');

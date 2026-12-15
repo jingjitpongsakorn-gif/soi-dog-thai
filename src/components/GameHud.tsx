@@ -285,7 +285,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   const fullscreen = useFullscreen();
 
   const isPlaying = hud.phase === 'playing';
-  const lowTime = hud.timeRemaining <= 25;
+  const lowTime = hud.timeRemaining <= 15;
   const activeQuest = hud.activeQuest;
   const battle = hud.battle;
   const slot1 = hud.skillSlots[0] ?? null;
@@ -500,14 +500,6 @@ export const GameHud: React.FC<GameHudProps> = ({
               >
                 <div className="flex items-center justify-between gap-1.5">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span
-                      className={`font-mono-num text-xs md:text-sm font-bold leading-none ${
-                        lowTime ? 'text-[#f87171]' : 'text-[#fef08a]'
-                      }`}
-                      data-testid="hud-timer"
-                    >
-                      {formatClock(hud.timeRemaining)}
-                    </span>
                     <span className="text-[9px] font-bold text-[#fb923c] whitespace-nowrap">
                       Q {hud.questsCompleted}/{hud.totalQuests}
                     </span>
@@ -600,6 +592,24 @@ export const GameHud: React.FC<GameHudProps> = ({
 
         {/* Row 2 on mobile / Top-Center on desktop (Battle panel + live banners) */}
         <div className="flex flex-col items-center gap-1 w-full md:w-auto md:max-w-[440px] md:order-2 md:mt-9">
+          {/* Solo sunset timer: its own pill, separate from the quest box */}
+          {!battle && (
+            <div
+              className={`flex items-center gap-2 rounded-lg px-3 py-1 md:px-4 md:py-1.5 border shadow-[0_4px_14px_rgba(0,0,0,0.4)] ${
+                lowTime ? 'border-[#f87171] animate-pulse' : 'border-[#fb923c]/40'
+              }`}
+              style={{ backgroundColor: 'rgba(26, 13, 9, 0.78)' }}
+              data-testid="hud-timer-pill"
+            >
+              <span className="text-[9px] md:text-[11px] font-semibold tracking-wider text-[#fdba74]">พระอาทิตย์ตก</span>
+              <span
+                className={`font-mono-num text-lg md:text-2xl font-bold leading-none ${lowTime ? 'text-[#f87171]' : 'text-[#fef08a]'}`}
+                data-testid="hud-timer"
+              >
+                {formatClock(hud.timeRemaining)}
+              </span>
+            </div>
+          )}
           {battle && (
             <div
               className="w-full max-w-[280px] md:max-w-none flex items-center justify-between gap-2.5 md:gap-3 rounded-lg px-2.5 py-1 md:px-3.5 md:py-2 border border-[#fb923c]/40 shadow-[0_4px_14px_rgba(0,0,0,0.4)]"
