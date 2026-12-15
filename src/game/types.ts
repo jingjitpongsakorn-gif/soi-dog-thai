@@ -1,4 +1,33 @@
+import type { BreedId, Loadout, SkillId } from './stats';
+
 export type GamePhase = 'title' | 'playing' | 'paused' | 'gameover';
+
+export type GameMode = 'solo' | 'battle';
+
+export interface GameOptions {
+  mode: GameMode;
+  ranked: boolean;
+  loadout: Loadout;
+}
+
+/** Sent to App when a run ends (web3 track uses it to claim rewards / submit ranked). */
+export interface GameOverPayload {
+  mode: GameMode;
+  ranked: boolean;
+  score: number;
+  /** Seconds survived / played. */
+  elapsed: number;
+  breed: BreedId;
+  /** Loadout power (sum of item powers). */
+  power: number;
+  items: number[];
+  kills: number;
+  won: boolean;
+  /** Battle seed (daily seed when ranked); 0 in solo. */
+  seed: number;
+  /** Battle placement 1..8 (1 = winner); 0 in solo. */
+  placement: number;
+}
 
 export type GameOutcome = 'none' | 'victory' | 'defeat_hearts' | 'defeat_time';
 
@@ -151,6 +180,77 @@ export interface PlayerState {
   carryingGarland: boolean;
   distanceTraveled: number;
   hurtFlashTimer: number;
+  // Combat stats (G2)
+  id: string;
+  hp: number;
+  maxHp: number;
+  heat: number;
+  stunTimer: number;
+  slowTimer: number;
+  mudShieldTimer: number;
+  heatGainMul: number;
+  skillCooldowns: Record<SkillId, number>;
+  lastHitBy: string | null;
+}
+
+/** Anything skills can hit: the player and bot dogs. */
+export interface Combatant {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vz: number;
+  heading: number;
+  hp: number;
+  maxHp: number;
+  heat: number;
+  stunTimer: number;
+  slowTimer: number;
+  mudShieldTimer: number;
+  invulnTimer: number;
+  heatGainMul: number;
+  lastHitBy: string | null;
+}
+
+export type BotBrain = 'seek' | 'attack' | 'cool';
+
+export interface BotDog extends Combatant {
+  name: string;
+  breed: BreedId;
+  loadout: Loadout;
+  slots: [SkillId | null, SkillId | null];
+  stamina: number;
+  skillCooldowns: Record<SkillId, number>;
+  dashActiveTimer: number;
+  barkActiveTimer: number;
+  alive: boolean;
+  brain: BotBrain;
+  aiTimer: number;
+  strafeDir: number;
+  targetId: string | null;
+  distanceTraveled: number;
+}
+
+export interface SunRing {
+  x: number;
+  z: number;
+  radius: number;
+  /** Radius being lerped toward after a shrink step. */
+  targetRadius: number;
+  stage: number;
+  /** Seconds until the next shrink step. */
+  nextShrinkIn: number;
+}
+
+export interface BattleData {
+  seed: number;
+  rngState: number;
+  ranked: boolean;
+  kills: number;
+  won: boolean;
+  placement: number;
+  ring: SunRing;
 }
 
 export interface InputState {
@@ -162,6 +262,8 @@ export interface InputState {
   jumpJustPressed: boolean;
   barkJustPressed: boolean;
   dashJustPressed?: boolean;
+  skill1JustPressed?: boolean;
+  skill2JustPressed?: boolean;
   cameraYaw: number;
 }
 
@@ -182,7 +284,14 @@ export type SimEventType =
   | 'quest_complete'
   | 'nap_tick'
   | 'victory'
-  | 'defeat';
+  | 'defeat'
+  | 'fire_breath'
+  | 'frost_howl'
+  | 'mud_roll'
+  | 'heat_stroke'
+  | 'skill_hit'
+  | 'bot_down'
+  | 'ring_shrink';
 
 export interface SimEvent {
   type: SimEventType;
@@ -190,6 +299,9 @@ export interface SimEvent {
   y: number;
   z: number;
   label?: string;
+  /** Who caused it: 'player' or a bot id. Undefined = player / world. */
+  source?: string;
+  heading?: number;
 }
 
 export interface SimulationState {
@@ -218,6 +330,34 @@ export interface SimulationState {
   bannerText: string;
   bannerTimer: number;
   contextPrompt: string | null;
+  // Last Dog Standing (G2/G3)
+  mode: GameMode;
+  /** Null = legacy defaults (no loadout given). */
+  loadout: Loadout | null;
+  bots: BotDog[];
+  battle: BattleData | null;
+}
+
+export interface HudSkillSlot {
+  id: SkillId;
+  name: string;
+  key: string;
+  cooldown: number;
+  cooldownRatio: number;
+  ready: boolean;
+  color: string;
+}
+
+export interface HudBattleInfo {
+  alive: number;
+  total: number;
+  kills: number;
+  ringRadius: number;
+  nextShrinkIn: number;
+  outsideRing: boolean;
+  placement: number;
+  won: boolean;
+  ranked: boolean;
 }
 
 export interface HudSnapshot {
@@ -250,4 +390,14 @@ export interface HudSnapshot {
   bannerText: string;
   contextPrompt: string | null;
   hurtFlash: boolean;
+  // G2/G4 additions
+  mode: GameMode;
+  hp: number;
+  maxHp: number;
+  heat: number;
+  fatigue: number;
+  stunned: boolean;
+  inShade: boolean;
+  skillSlots: (HudSkillSlot | null)[];
+  battle: HudBattleInfo | null;
 }

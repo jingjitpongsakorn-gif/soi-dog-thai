@@ -13,7 +13,7 @@ const BANNED = {
   0x4a: "BLOBBASEFEE",
   0x48: "BASEFEE",
 };
-const CONTRACTS = ["SoiArcade"];
+const CONTRACTS = ["SoiToken", "SoiItems", "SoiGame"];
 
 function scan(hex) {
   let b = Buffer.from(hex.replace(/^0x/, ""), "hex");
